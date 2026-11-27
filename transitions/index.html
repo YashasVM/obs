@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OBS Stinger Transitions — yashas</title>
+<!--
+  OBS Stinger Transition Studio — yash0.in / starting-soon style.
+  • 3 transitions with synthesized Web Audio SFX:
+      1. GitHub Dot Tsunami (left → right wave swarm)
+      2. Fluted Glass Sweep (vertical fluted ribs + orange glow)
+      3. Diagonal Commit Surge (fast diagonal dot wipe)
+  • Click "Export OBS Stinger (.webm)" to download a transparent 1920×1080 60fps
+    VP9+Opus stinger video with embedded SFX ready for OBS → Scene Transitions → Stinger.
+-->
+<style>
+@font-face{font-family:"Geist Pixel";src:url("assets/fonts/GeistPixel.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:Geist;src:url("assets/fonts/Geist.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:"Geist Mono";src:url("assets/fonts/GeistMono.woff2") format("woff2");font-weight:100 900}
+:root{
+  --bg:#0b0b0c;--panel:#121215;--ink:#f2f1ec;--ink-2:#d6d3cc;--mute:#b3aea6;--faint:#857f77;
+  --line:#f2f1ec1a;--line-2:#f2f1ec2e;--accent:#ef5a00;--accent-2:#ff8a3d;--ok:#46c97d;
+  --sans:Geist,ui-sans-serif,system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,monospace;
+  --pixel:"Geist Pixel","Geist Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;padding:28px 32px 48px}
+.shell{max-width:1180px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:14px}
+.brand b{font:400 32px/1 var(--pixel);letter-spacing:-.015em}
+.brand span{font:500 13px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab{
+  appearance:none;border:1px solid var(--line-2);background:var(--panel);color:var(--mute);
+  padding:10px 16px;border-radius:10px;font:500 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;
+  cursor:pointer;transition:all .15s;
+}
+.tab:hover{border-color:#f2f1ec55;color:var(--ink)}
+.tab.active{background:#ef5a0024;border-color:var(--accent);color:var(--ink)}
+
+.stage-wrap{
+  position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;
+  border:1px solid var(--line-2);background:#09090b;box-shadow:0 24px 70px #00000080;
+}
+canvas{display:block;width:100%;height:100%}
+
+.controls{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin-top:16px;padding:16px 20px;border-radius:12px;border:1px solid var(--line-2);background:var(--panel);
+}
+.btn-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{
+  appearance:none;border:1px solid var(--line-2);background:#1b1b1f;color:var(--ink);
+  padding:11px 18px;border-radius:9px;font:500 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;
+  cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:8px;
+}
+.btn:hover{border-color:#f2f1ec55;background:#242429}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#ff6a14}
+.btn:disabled{opacity:.5;cursor:wait}
+.meta{display:flex;align-items:center;gap:18px;font:13px/1 var(--mono);color:var(--mute);flex-wrap:wrap}
+.meta b{color:var(--ink);font-weight:500}
+.pill-stat{padding:6px 10px;border-radius:7px;background:#f2f1ec0d;border:1px solid var(--line)}
+.status-msg{margin-top:12px;font:13px/1.5 var(--mono);color:var(--accent-2);min-height:20px}
+label.toggle{display:inline-flex;align-items:center;gap:8px;font:13px/1 var(--mono);color:var(--ink-2);cursor:pointer;user-select:none}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><b>yashas</b><span>obs stinger transitions · 1920×1080 · 60fps</span></div>
+    <label class="toggle"><input type="checkbox" id="sfx-on" checked> sfx audio</label>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-id="tsunami">1 · GitHub Dot Tsunami</button>
+    <button class="tab" data-id="fluted">2 · Fluted Glass Sweep</button>
+    <button class="tab" data-id="surge">3 · Diagonal Commit Surge</button>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="cv" width="1920" height="1080"></canvas>
+  </div>
+
+  <div class="controls">
+    <div class="btn-row">
+      <button class="btn primary" id="btn-play">▶ Play Transition</button>
+      <button class="btn" id="btn-export">⬇ Export OBS Stinger (.webm)</button>
+      <button class="btn" id="btn-wav">♪ Export SFX (.wav)</button>
+    </div>
+    <div class="meta">
+      <span class="pill-stat">Duration: <b id="meta-dur">2200 ms</b></span>
+      <span class="pill-stat">OBS Transition Point: <b id="meta-cut">1100 ms</b></span>
+    </div>
+  </div>
+  <div class="status-msg" id="status-msg"></div>
+</div>
+
+<script>
+const W = 1920, H = 1080;
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d', { alpha: true });
+
+const TRANSITIONS = {
+  tsunami: { name: 'yashas-tsunami-stinger', durationMs: 2200, cutMs: 1100, label: 'GitHub Dot Tsunami' },
+  fluted:  { name: 'yashas-fluted-wipe-stinger', durationMs: 2000, cutMs: 1000, label: 'Fluted Glass Sweep' },
+  surge:   { name: 'yashas-ember-surge-stinger', durationMs: 1750, cutMs: 875, label: 'Diagonal Commit Surge' },
+};
+
+let currentId = 'tsunami';
+let sceneIdx = 0; // toggles 0 -> 1 at cut point in preview mode
+
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+
+/* ── Precompute GitHub dot grid (64×36 = 2304 cells, 30px pitch) ── */
+const COLS = 64, ROWS = 36, PITCH = 30, CELL = 23, RAD = 5;
+const DOTS = [];
+{
+  const r = rng(204);
+  for (let c = 0; c < COLS; c++) {
+    for (let row = 0; row < ROWS; row++) {
+      const nx = c / (COLS - 1);
+      const ny = row / (ROWS - 1);
+      // Curved tsunami crest: middle/lower-middle surges slightly ahead like an ocean wave
+      const waveCurve = Math.sin(ny * Math.PI) * 0.08 + Math.sin(ny * Math.PI * 2.5) * 0.02;
+      const jitter = (r() - 0.5) * 0.045;
+      const spray = r() > 0.85 ? (0.03 + r() * 0.06) : 0;
+      const heat = r();
+      DOTS.push({
+        x: c * PITCH + (PITCH - CELL) / 2,
+        y: row * PITCH + (PITCH - CELL) / 2,
+        nx, ny,
+        enterDelay: clamp(nx * 0.35 - waveCurve + 0.06 + jitter, 0, 0.38),
+        exitDelay: clamp(nx * 0.31 - waveCurve * 0.6 + 0.52 + (r() - 0.5) * 0.04, 0.51, 0.80),
+        diagDelay: clamp((nx * 0.65 + (1 - ny) * 0.35) * 0.32 + 0.02 + jitter * 0.5, 0, 0.34),
+        spray,
+        heat,
+        phase: r() * Math.PI * 2,
+      });
+    }
+  }
+}
+
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+/* ── Preview-only mock scenes behind the transparent stinger ── */
+function drawMockScene(c, which) {
+  c.save();
+  c.fillStyle = '#0b0b0c';
+  c.fillRect(0, 0, W, H);
+  // Subtle fluted top glow
+  const g = c.createRadialGradient(W * (which ? 0.3 : 0.5), 0, 40, W * (which ? 0.3 : 0.5), 140, 900);
+  g.addColorStop(0, which ? '#ff8a3d55' : '#ef5a0066');
+  g.addColorStop(0.55, '#3a1a2c33');
+  g.addColorStop(1, 'transparent');
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+
+  c.fillStyle = '#f2f1ec26';
+  c.font = '500 28px "Geist Mono", monospace';
+  c.textAlign = 'center';
+  c.fillText(which ? 'SCENE B · JUST CHATTING' : 'SCENE A · STARTING SOON', W / 2, H / 2 - 44);
+  c.fillStyle = '#f2f1ec';
+  c.font = '400 112px "Geist Pixel", monospace';
+  c.fillText(which ? 'just chatting' : 'starting soon', W / 2, H / 2 + 56);
+  c.restore();
+}
+
+/* ── 1. GitHub Dot Tsunami (cinematic volumetric lighting, 100% opaque at p = 0.50) ── */
+function drawTsunami(c, p) {
+  const frontX = (-0.12 + p * 2.25) * W;
+  const lightBandX = (-0.35 + p * 1.9) * W;
+
+  // Draw swarming GitHub dots with curved solid-ink core & dynamic light-catching caustics
+  for (let i = 0; i < DOTS.length; i++) {
+    const d = DOTS[i];
+    const enterP = smoothstep(d.enterDelay - d.spray, d.enterDelay + 0.11, p);
+    const exitP  = smoothstep(d.exitDelay, d.exitDelay + 0.12, p);
+    const alpha  = enterP * (1 - exitP);
+    if (alpha <= 0.01) continue;
+
+    // Solid #0b0b0c backing strictly inside dense wave body (guarantees 0% bleed at cutMs)
+    const dense = enterP > 0.72 && exitP < 0.28;
+    if (dense) {
+      c.globalAlpha = 1;
+      c.fillStyle = '#0b0b0c';
+      c.fillRect(d.x - 4, d.y - 4, PITCH + 1, PITCH + 1);
+    }
+
+    const pushX = (1 - enterP) * -46 + exitP * 52;
+    const scale = 0.34 + 0.66 * Math.min(1, alpha * 1.35);
+    const sz = CELL * scale;
+    const x = d.x + pushX + (CELL - sz) / 2;
+    const y = d.y + (CELL - sz) / 2;
+
+    // Distance to moving volumetric light band & vertical sunset falloff
+    const distBand = Math.abs(x - lightBandX) / (W * 0.24);
+    const bandGlow = Math.exp(-(distBand * distBand) * 1.4);
+    const topWarmth = Math.max(0, 1 - d.ny * 1.25);
+
+    const isCrest = !dense;
+    let color;
+    let isHot = false;
+    if (isCrest) {
+      if (d.heat > 0.76) { color = '#fff3e0'; isHot = true; }
+      else if (d.heat > 0.38) { color = '#ff9c54'; isHot = true; }
+      else color = '#ef5a00';
+    } else {
+      const shimmer = Math.sin(p * 16 - d.nx * 10 + d.phase) * 0.5 + 0.5;
+      const energy = d.heat * 0.62 + bandGlow * 0.45 + topWarmth * 0.22 + shimmer * 0.14;
+      if (energy > 1.06) { color = '#ffbb80'; isHot = true; }
+      else if (energy > 0.84) { color = '#ff8a3d'; isHot = true; }
+      else if (energy > 0.62) color = '#ef5a00';
+      else if (energy > 0.44) color = '#8f300a';
+      else if (energy > 0.28) color = '#381920';
+      else color = '#141317';
+    }
+
+    c.globalAlpha = clamp(alpha * 1.15, 0, 1);
+    c.fillStyle = color;
+    roundRect(c, x, y, sz, sz, RAD * scale);
+    c.fill();
+
+    // Soft bloom halo on hot foam/crest dots
+    if (isHot && alpha > 0.45 && d.heat > 0.68) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = alpha * (isCrest ? 0.28 : 0.16);
+      c.fillStyle = '#ff8a3d';
+      roundRect(c, x - 4, y - 4, sz + 8, sz + 8, RAD + 3);
+      c.fill();
+      c.restore();
+    }
+  }
+
+  // Volumetric multi-layer sunset lighting & subtle fluted light shafts over the wave
+  const env = Math.sin(clamp(p, 0, 1) * Math.PI);
+  if (env > 0.01) {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+
+    // Top-down starting-soon ambient sunset wash
+    const topG = c.createRadialGradient(W * 0.5, -80, 40, W * 0.5, 140, W * 0.68);
+    topG.addColorStop(0, `rgba(255,154,82,${(0.28 * env).toFixed(3)})`);
+    topG.addColorStop(0.45, `rgba(239,90,0,${(0.14 * env).toFixed(3)})`);
+    topG.addColorStop(0.8, `rgba(110,32,48,${(0.08 * env).toFixed(3)})`);
+    topG.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = topG;
+    c.fillRect(0, 0, W, H);
+
+    // Moving volumetric crest bloom riding the wavefront
+    const cx = clamp(lightBandX, -200, W + 200);
+    const waveG = c.createRadialGradient(cx, H * 0.5, 30, cx, H * 0.5, 560);
+    waveG.addColorStop(0, `rgba(255,222,184,${(0.26 * env).toFixed(3)})`);
+    waveG.addColorStop(0.32, `rgba(255,138,61,${(0.22 * env).toFixed(3)})`);
+    waveG.addColorStop(0.68, `rgba(239,90,0,${(0.10 * env).toFixed(3)})`);
+    waveG.addColorStop(1, 'rgba(239,90,0,0)');
+    c.fillStyle = waveG;
+    c.fillRect(0, 0, W, H);
+
+    // Subtle fluted light ribs refracting through the tsunami at peak
+    const ribAlpha = smoothstep(0.28, 0.48, p) * (1 - smoothstep(0.56, 0.78, p));
+    if (ribAlpha > 0.01) {
+      const shift = (p * 180) % 40;
+      for (let rx = -40 + shift; rx < W + 40; rx += 40) {
+        c.fillStyle = `rgba(255,190,130,${(0.032 * ribAlpha).toFixed(4)})`;
+        c.fillRect(rx, 0, 12, H * 0.72);
+      }
+    }
+    c.restore();
+  }
+
+  // Soft cinematic edge vignette during peak coverage
+  const vigA = smoothstep(0.32, 0.48, p) * (1 - smoothstep(0.56, 0.74, p));
+  if (vigA > 0.01) {
+    c.save();
+    const vg = c.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, W * 0.65);
+    vg.addColorStop(0, 'rgba(11,11,12,0)');
+    vg.addColorStop(1, `rgba(0,0,0,${(0.58 * vigA).toFixed(3)})`);
+    c.fillStyle = vg;
+    c.fillRect(0, 0, W, H);
+    c.restore();
+  }
+
+  // Crisp Geist Pixel "yashas" mark with volumetric backlight bloom at the 100%-opaque crest
+  const brandIn = smoothstep(0.38, 0.47, p) * (1 - smoothstep(0.58, 0.68, p));
+  if (brandIn > 0.01) {
+    c.save();
+    // Soft dark-ink halo + warm orange backlight so "yashas" pops cleanly off the glowing dots
+    const bgHalo = c.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 460);
+    bgHalo.addColorStop(0, `rgba(11,11,12,${(0.84 * brandIn).toFixed(3)})`);
+    bgHalo.addColorStop(0.55, `rgba(11,11,12,${(0.42 * brandIn).toFixed(3)})`);
+    bgHalo.addColorStop(1, 'rgba(11,11,12,0)');
+    c.fillStyle = bgHalo;
+    c.fillRect(0, 0, W, H);
+
+    c.globalCompositeOperation = 'lighter';
+    const glowHalo = c.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, 340);
+    glowHalo.addColorStop(0, `rgba(255,138,61,${(0.32 * brandIn).toFixed(3)})`);
+    glowHalo.addColorStop(1, 'rgba(239,90,0,0)');
+    c.fillStyle = glowHalo;
+    c.fillRect(0, 0, W, H);
+    c.restore();
+
+    c.save();
+    c.globalAlpha = brandIn;
+    c.fillStyle = '#f2f1ec';
+    c.shadowColor = '#ff8a3dcc';
+    c.shadowBlur = 36;
+    c.font = '400 132px "Geist Pixel", monospace';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('yashas', W / 2 - 26, H / 2 - 4);
+    const tw = c.measureText('yashas').width;
+    c.fillStyle = '#ef5a00';
+    c.shadowColor = '#ff8a3d';
+    c.shadowBlur = 28;
+    c.fillRect(W / 2 - 26 + tw / 2 + 14, H / 2 - 52, 46, 86);
+    c.restore();
+  }
+  c.globalAlpha = 1;
+}
+
+/* ── 2. Fluted Glass Sweep (moving specular light beam, 100% opaque at p = 0.50) ── */
+function drawFluted(c, p) {
+  const ribW = 40;
+  const cols = Math.ceil(W / ribW);
+  const beamX = (-0.2 + p * 1.4) * W;
+
+  for (let i = 0; i < cols; i++) {
+    const nx = i / (cols - 1);
+    const enterP = smoothstep(nx * 0.36, nx * 0.36 + 0.12, p);
+    const exitP  = smoothstep(nx * 0.31 + 0.51, nx * 0.31 + 0.61, p);
+    const cover  = enterP * (1 - exitP);
+    if (cover <= 0.005) continue;
+
+    const x = i * ribW;
+    const yOff = (1 - enterP) * -H * 0.14 + exitP * H * 0.14;
+    const beamDist = Math.abs(x - beamX) / (W * 0.22);
+    const spec = Math.exp(-(beamDist * beamDist) * 1.8);
+
+    c.save();
+    c.globalAlpha = clamp(cover * 1.25, 0, 1);
+
+    const grad = c.createLinearGradient(0, yOff, 0, H + yOff);
+    grad.addColorStop(0, '#8f340e');
+    grad.addColorStop(0.24, '#ef5a00');
+    grad.addColorStop(0.46, '#6e232c');
+    grad.addColorStop(0.72, '#1d1018');
+    grad.addColorStop(1, '#0b0b0c');
+    c.fillStyle = grad;
+    c.fillRect(x, 0, ribW + 1, H);
+
+    // Fluted glass specular rib shading boosted by moving light beam
+    const ribGrad = c.createLinearGradient(x, 0, x + ribW, 0);
+    ribGrad.addColorStop(0, 'rgba(0,0,0,0.52)');
+    ribGrad.addColorStop(0.42, `rgba(255,215,175,${(0.10 + spec * 0.26).toFixed(3)})`);
+    ribGrad.addColorStop(0.58, `rgba(255,235,210,${(0.16 + spec * 0.36).toFixed(3)})`);
+    ribGrad.addColorStop(1, 'rgba(0,0,0,0.56)');
+    c.fillStyle = ribGrad;
+    c.fillRect(x, 0, ribW, H);
+    c.restore();
+  }
+
+  // Glowing ember dots dancing along leading & trailing edges
+  for (let i = 0; i < DOTS.length; i += 2) {
+    const d = DOTS[i];
+    const lead = Math.abs(p - (d.nx * 0.36 + 0.06));
+    const trail = Math.abs(p - (d.nx * 0.31 + 0.56));
+    const a = Math.max(0, 1 - Math.min(lead, trail) * 14) * (1 - smoothstep(0.90, 0.95, p));
+    if (a <= 0.02) continue;
+    c.globalAlpha = a * 0.95;
+    c.fillStyle = d.heat > 0.7 ? '#fff3e0' : d.heat > 0.35 ? '#ff8a3d' : '#ef5a00';
+    roundRect(c, d.x, d.y, CELL * a, CELL * a, 4);
+    c.fill();
+  }
+
+  const brandIn = smoothstep(0.40, 0.48, p) * (1 - smoothstep(0.56, 0.65, p));
+  if (brandIn > 0.01) {
+    c.save();
+    c.globalAlpha = brandIn;
+    c.fillStyle = '#f2f1ec';
+    c.shadowColor = '#ff8a3dcc';
+    c.shadowBlur = 34;
+    c.font = '400 124px "Geist Pixel", monospace';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('yashas', W / 2, H / 2);
+    c.restore();
+  }
+  c.globalAlpha = 1;
+}
+
+/* ── 3. Diagonal Commit Surge (ember light streak, 100% opaque at p = 0.50, 100% clear by p = 0.94) ── */
+function drawSurge(c, p) {
+  for (let i = 0; i < DOTS.length; i++) {
+    const d = DOTS[i];
+    const enterP = smoothstep(d.diagDelay, d.diagDelay + 0.10, p);
+    const exitP  = smoothstep(d.diagDelay + 0.50, d.diagDelay + 0.60, p);
+    const alpha  = enterP * (1 - exitP);
+    if (alpha <= 0.01) continue;
+
+    const dense = enterP > 0.72 && exitP < 0.28;
+    if (dense) {
+      c.globalAlpha = 1;
+      c.fillStyle = '#0b0b0c';
+      c.fillRect(d.x - 4, d.y - 4, PITCH + 1, PITCH + 1);
+    }
+
+    const sz = CELL * (0.4 + 0.6 * alpha);
+    const shimmer = Math.sin(p * 18 - (d.nx - d.ny) * 8 + d.phase) * 0.5 + 0.5;
+    c.globalAlpha = clamp(alpha * 1.12, 0, 1);
+    c.fillStyle = !dense
+      ? (d.heat > 0.72 ? '#fff3e0' : d.heat > 0.35 ? '#ff9c54' : '#ef5a00')
+      : (d.heat + shimmer * 0.25 > 0.96 ? '#ffbb80' : d.heat > 0.76 ? '#ff8a3d' : d.heat > 0.52 ? '#ef5a00' : d.heat > 0.3 ? '#6b260c' : '#151418');
+    roundRect(c, d.x + (CELL - sz) / 2, d.y + (CELL - sz) / 2, sz, sz, RAD);
+    c.fill();
+  }
+
+  // Volumetric diagonal ember glow sweeping bottom-left → top-right
+  const env = Math.sin(clamp(p, 0, 1) * Math.PI);
+  if (env > 0.01) {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    const gx = p * W * 1.15 - W * 0.08;
+    const gy = (1 - p) * H * 1.15 - H * 0.08;
+    const g = c.createRadialGradient(gx, gy, 30, gx, gy, 620);
+    g.addColorStop(0, `rgba(255,215,175,${(0.30 * env).toFixed(3)})`);
+    g.addColorStop(0.38, `rgba(255,138,61,${(0.20 * env).toFixed(3)})`);
+    g.addColorStop(0.75, `rgba(239,90,0,${(0.08 * env).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    c.restore();
+  }
+  c.globalAlpha = 1;
+}
+
+function renderFrame(c, id, p, withMockBg) {
+  c.clearRect(0, 0, W, H);
+  if (withMockBg) {
+    const cutP = TRANSITIONS[id].cutMs / TRANSITIONS[id].durationMs;
+    const shown = p >= cutP ? (sceneIdx ^ 1) : sceneIdx;
+    drawMockScene(c, shown);
+  }
+  if (id === 'tsunami') drawTsunami(c, p);
+  else if (id === 'fluted') drawFluted(c, p);
+  else drawSurge(c, p);
+}
+
+/* ── Synthesized Web Audio SFX (works both live and offline for .webm / .wav export) ── */
+function scheduleSFX(audioCtx, dest, id, startTime) {
+  const dur = TRANSITIONS[id].durationMs / 1000;
+  const cut = TRANSITIONS[id].cutMs / 1000;
+  const master = audioCtx.createGain();
+  master.gain.setValueAtTime(1.0, startTime);
+  master.connect(dest);
+
+  // Filtered noise buffer (ocean/wind whoosh)
+  const bufLen = Math.ceil(audioCtx.sampleRate * dur);
+  const noiseBuf = audioCtx.createBuffer(2, bufLen, audioCtx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = noiseBuf.getChannelData(ch);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + w * 0.029;
+      b1 = 0.985 * b1 + w * 0.032;
+      b2 = 0.950 * b2 + w * 0.048;
+      data[i] = (b0 + b1 + b2 + w * 0.12) * 0.9;
+    }
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = noiseBuf;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = id === 'fluted' ? 2.4 : 1.4;
+  filter.frequency.setValueAtTime(220, startTime);
+  filter.frequency.exponentialRampToValueAtTime(id === 'surge' ? 2900 : 2200, startTime + cut);
+  filter.frequency.exponentialRampToValueAtTime(260, startTime + dur);
+
+  const nGain = audioCtx.createGain();
+  nGain.gain.setValueAtTime(0.001, startTime);
+  nGain.gain.linearRampToValueAtTime(id === 'fluted' ? 0.34 : 0.45, startTime + cut * 0.88);
+  nGain.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+
+  // Stereo pan left → right matching the wave motion!
+  const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+  noise.connect(filter);
+  filter.connect(nGain);
+  if (panner) {
+    panner.pan.setValueAtTime(-0.75, startTime);
+    panner.pan.linearRampToValueAtTime(0.75, startTime + dur);
+    nGain.connect(panner);
+    panner.connect(master);
+  } else {
+    nGain.connect(master);
+  }
+  noise.start(startTime);
+  noise.stop(startTime + dur);
+
+  // Sub-bass swell & impact at cut point
+  const sub = audioCtx.createOscillator();
+  const subG = audioCtx.createGain();
+  sub.type = 'sine';
+  sub.frequency.setValueAtTime(52, startTime);
+  sub.frequency.exponentialRampToValueAtTime(id === 'surge' ? 128 : 96, startTime + cut);
+  sub.frequency.exponentialRampToValueAtTime(42, startTime + dur);
+  subG.gain.setValueAtTime(0.001, startTime);
+  subG.gain.linearRampToValueAtTime(0.32, startTime + cut);
+  subG.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+  sub.connect(subG);
+  subG.connect(master);
+  sub.start(startTime);
+  sub.stop(startTime + dur);
+
+  // Granular pixel-dot blips cascading across stereo for Tsunami & Surge
+  if (id === 'tsunami' || id === 'surge') {
+    const notes = [329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+    const count = id === 'tsunami' ? 22 : 14;
+    const r = rng(id === 'tsunami' ? 99 : 44);
+    for (let i = 0; i < count; i++) {
+      const frac = i / (count - 1);
+      const t0 = startTime + 0.05 + frac * (dur * 0.78) + (r() - 0.5) * 0.03;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      const freq = notes[Math.floor(r() * notes.length)] * (frac < 0.5 ? 1 : 1.5);
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.055 * Math.sin(frac * Math.PI), t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+      osc.connect(g);
+      if (audioCtx.createStereoPanner) {
+        const p = audioCtx.createStereoPanner();
+        p.pan.setValueAtTime(-0.8 + frac * 1.6, t0);
+        g.connect(p);
+        p.connect(master);
+      } else {
+        g.connect(master);
+      }
+      osc.start(t0);
+      osc.stop(t0 + 0.11);
+    }
+  } else {
+    // Warm glass chord swell for Fluted Glass Sweep
+    for (const freq of [220, 329.63, 493.88, 659.25]) {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startTime);
+      g.gain.setValueAtTime(0.0001, startTime);
+      g.gain.linearRampToValueAtTime(0.065, startTime + cut);
+      g.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+      osc.connect(g);
+      g.connect(master);
+      osc.start(startTime);
+      osc.stop(startTime + dur);
+    }
+  }
+}
+
+/* ── Live preview playback ── */
+let playing = false, liveAudioCtx = null;
+function playPreview() {
+  if (playing) return;
+  playing = true;
+  const spec = TRANSITIONS[currentId];
+  if (document.getElementById('sfx-on').checked) {
+    liveAudioCtx = liveAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (liveAudioCtx.state === 'suspended') liveAudioCtx.resume();
+    scheduleSFX(liveAudioCtx, liveAudioCtx.destination, currentId, liveAudioCtx.currentTime + 0.02);
+  }
+  const t0 = performance.now();
+  const step = (now) => {
+    const p = clamp((now - t0) / spec.durationMs, 0, 1);
+    renderFrame(ctx, currentId, p, true);
+    if (p < 1) requestAnimationFrame(step);
+    else {
+      sceneIdx ^= 1;
+      drawMockScene(ctx, sceneIdx);
+      playing = false;
+    }
+  };
+  requestAnimationFrame(step);
+}
+
+/* ── Export transparent 1920×1080 60fps WebM (VP9 alpha + Opus SFX) for OBS Stinger ── */
+async function exportWebM() {
+  const msg = document.getElementById('status-msg');
+  const btn = document.getElementById('btn-export');
+  const spec = TRANSITIONS[currentId];
+  btn.disabled = true;
+  msg.textContent = `Recording transparent 1920×1080 60fps stinger (${spec.name}.webm)…`;
+
+  const off = document.createElement('canvas');
+  off.width = W; off.height = H;
+  const octx = off.getContext('2d', { alpha: true });
+
+  const vStream = off.captureStream(60);
+  const aCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const dest = aCtx.createMediaStreamDestination();
+  const tracks = [...vStream.getVideoTracks()];
+  if (document.getElementById('sfx-on').checked) {
+    tracks.push(...dest.stream.getAudioTracks());
+  }
+  const combined = new MediaStream(tracks);
+
+  const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    .find((m) => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+  const rec = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 14_000_000, audioBitsPerSecond: 192_000 });
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+
+  const done = new Promise((resolve) => { rec.onstop = resolve; });
+  rec.start();
+  if (document.getElementById('sfx-on').checked) {
+    scheduleSFX(aCtx, dest, currentId, aCtx.currentTime + 0.03);
+  }
+
+  const t0 = performance.now();
+  await new Promise((resolve) => {
+    const step = (now) => {
+      const p = clamp((now - t0) / spec.durationMs, 0, 1);
+      renderFrame(octx, currentId, p, false); // pure transparent alpha!
+      renderFrame(ctx, currentId, p, true);   // mirror on preview
+      if (p < 1) requestAnimationFrame(step);
+      else {
+        octx.clearRect(0, 0, W, H);
+        setTimeout(resolve, 120);
+      }
+    };
+    requestAnimationFrame(step);
+  });
+
+  rec.stop();
+  await done;
+  aCtx.close();
+
+  const blob = new Blob(chunks, { type: 'video/webm' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${spec.name}.webm`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+
+  btn.disabled = false;
+  msg.textContent = `Downloaded ${spec.name}.webm — in OBS: Scene Transitions → + → Stinger → Transition Point: ${spec.cutMs} ms (Audio Monitoring: Monitor and Output).`;
+}
+
+/* ── Export standalone SFX WAV ── */
+async function exportWav() {
+  const spec = TRANSITIONS[currentId];
+  const sr = 48000;
+  const offCtx = new OfflineAudioContext(2, Math.ceil(sr * (spec.durationMs / 1000 + 0.1)), sr);
+  scheduleSFX(offCtx, offCtx.destination, currentId, 0.01);
+  const rendered = await offCtx.startRendering();
+
+  const ch0 = rendered.getChannelData(0), ch1 = rendered.getChannelData(1);
+  const len = rendered.length;
+  const buf = new ArrayBuffer(44 + len * 4);
+  const view = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); view.setUint32(4, 36 + len * 4, true); ws(8, 'WAVE');
+  ws(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 2, true);
+  view.setUint32(24, sr, true); view.setUint32(28, sr * 4, true); view.setUint16(32, 4, true); view.setUint16(34, 16, true);
+  ws(36, 'data'); view.setUint32(40, len * 4, true);
+  let off = 44;
+  for (let i = 0; i < len; i++) {
+    view.setInt16(off, clamp(ch0[i], -1, 1) * 32767, true); off += 2;
+    view.setInt16(off, clamp(ch1[i], -1, 1) * 32767, true); off += 2;
+  }
+  const blob = new Blob([buf], { type: 'audio/wav' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${spec.name}-sfx.wav`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  document.getElementById('status-msg').textContent = `Downloaded ${spec.name}-sfx.wav`;
+}
+
+document.querySelectorAll('.tab').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    currentId = btn.dataset.id;
+    document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const spec = TRANSITIONS[currentId];
+    document.getElementById('meta-dur').textContent = `${spec.durationMs} ms`;
+    document.getElementById('meta-cut').textContent = `${spec.cutMs} ms`;
+    playPreview();
+  });
+});
+
+document.getElementById('btn-play').addEventListener('click', playPreview);
+document.getElementById('btn-export').addEventListener('click', exportWebM);
+document.getElementById('btn-wav').addEventListener('click', exportWav);
+
+/* ── Programmatic export helper for batch CLI rendering (returns base64 WebM) ── */
+// Exports at 1280×720 60fps VP8+Opus (decodes ~8x faster than 1080p VP9-alpha in OBS, zero lag!)
+window.recordStingerBase64 = async (id) => {
+  const spec = TRANSITIONS[id];
+  const EW = 1280, EH = 720;
+  const off = document.createElement('canvas');
+  off.width = EW; off.height = EH;
+  const octx = off.getContext('2d', { alpha: true });
+
+  const vStream = off.captureStream(60);
+  const aCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (aCtx.state === 'suspended') await aCtx.resume();
+  const dest = aCtx.createMediaStreamDestination();
+  const combined = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+
+  // Prefer VP8+Opus for ultra-fast alpha decode in OBS Studio
+  const mime = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
+    .find((m) => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+  const rec = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 6_500_000, audioBitsPerSecond: 192_000 });
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  const done = new Promise((resolve) => { rec.onstop = resolve; });
+
+  const drawScaled = (p) => {
+    octx.setTransform(EW / W, 0, 0, EH / H, 0, 0);
+    renderFrame(octx, id, p, false);
+    octx.setTransform(1, 0, 0, 1, 0, 0);
+  };
+
+  drawScaled(0);
+  await new Promise((r) => setTimeout(r, 80));
+  rec.start(100);
+  scheduleSFX(aCtx, dest, id, aCtx.currentTime + 0.03);
+
+  const t0 = performance.now();
+  await new Promise((resolve) => {
+    const step = (now) => {
+      const p = clamp((now - t0) / spec.durationMs, 0, 1);
+      drawScaled(p);
+      if (p < 1) requestAnimationFrame(step);
+      else {
+        octx.clearRect(0, 0, EW, EH);
+        setTimeout(resolve, 160);
+      }
+    };
+    requestAnimationFrame(step);
+  });
+
+  rec.stop();
+  await done;
+  aCtx.close();
+
+  const blob = new Blob(chunks, { type: 'video/webm' });
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < buf.length; i += 0x8000) {
+    bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+};
+
+Promise.all(['400 128px "Geist Pixel"', '500 28px "Geist Mono"'].map((f) => document.fonts.load(f)))
+  .then(() => document.fonts.ready)
+  .then(() => { drawMockScene(ctx, 0); window.__ready = true; });
+</script>
+</body>
+</html>

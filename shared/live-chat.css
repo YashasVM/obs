@@ -1,0 +1,126 @@
+/* Borderless, open-canvas Live Chat — matches starting-soon / yash0.in directly */
+.yc-shell{
+  display:flex;flex-direction:column;width:100%;height:100%;
+  background:transparent;
+  color:var(--ink,#f2f1ec);
+  font-family:var(--sans,Geist,ui-sans-serif,system-ui,sans-serif);
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+.yc-head{
+  padding:0 0 14px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border-bottom:1px solid var(--line,#f2f1ec1a);
+}
+.yc-head-l{
+  display:flex;align-items:center;gap:10px;
+  font:500 14px/1 var(--mono,"Geist Mono",ui-monospace,monospace);
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink-2,#d6d3cc);
+}
+.yc-dot{
+  width:9px;height:9px;border-radius:2px;
+  background:var(--accent,#ef5a00);
+  box-shadow:0 0 0 4px #ef5a0033;
+  flex-shrink:0;
+}
+.yc-dot.live{
+  background:var(--ok,#46c97d);
+  box-shadow:0 0 0 4px #46c97d33;
+}
+.yc-status{
+  font:400 13px/1 var(--mono,"Geist Mono",ui-monospace,monospace);
+  letter-spacing:.08em;text-transform:lowercase;
+  color:var(--faint,#857f77);
+}
+.yc-body{
+  position:relative;flex:1;min-height:0;overflow:hidden;
+  padding:16px 0 4px;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 16%, #000 100%);
+  mask-image:linear-gradient(180deg, transparent 0%, #000 16%, #000 100%);
+}
+.yc-list{
+  display:flex;flex-direction:column;gap:18px;
+  width:100%;
+}
+.yc-empty[hidden],.yc-list[hidden]{display:none !important}
+.yc-empty{
+  margin:auto 0;padding:12px 0;
+  display:flex;flex-direction:column;align-items:flex-start;gap:10px;
+  color:var(--faint,#857f77);
+}
+.yc-empty-dots{display:inline-flex;gap:6px}
+.yc-empty-dots i{
+  width:7px;height:7px;border-radius:2px;background:var(--accent,#ef5a00);
+  opacity:.25;animation:ycBlink 1.8s ease-in-out infinite;
+}
+.yc-empty-dots i:nth-child(2){animation-delay:.25s}
+.yc-empty-dots i:nth-child(3){animation-delay:.5s}
+@keyframes ycBlink{0%,100%{opacity:.2}50%{opacity:.95}}
+.yc-empty p{
+  margin:0;font:400 15px/1.45 var(--mono,"Geist Mono",ui-monospace,monospace);
+  color:var(--mute,#b3aea6);
+}
+.yc-empty small{display:none}
+
+/* ── Open-canvas editorial messages (zero boxes) ── */
+.yc-msg{
+  display:flex;flex-direction:column;gap:4px;
+  padding:0;
+  animation:ycIn .28s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes ycIn{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.yc-msg.owner{
+  padding-left:12px;
+  border-left:2px solid var(--accent,#ef5a00);
+}
+.yc-msg.superchat{
+  padding:10px 0 10px 12px;
+  border-left:2px solid var(--accent-2,#ff8a3d);
+  background:linear-gradient(90deg, rgba(239,90,0,0.12) 0%, transparent 100%);
+}
+.yc-meta{
+  display:flex;align-items:baseline;gap:8px;min-width:0;
+}
+.yc-avatar{display:none}
+.yc-author{
+  font:500 14px/1.2 var(--mono,"Geist Mono",ui-monospace,monospace);
+  letter-spacing:-.01em;
+  color:var(--mute,#b3aea6);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.yc-msg.owner .yc-author{color:var(--accent-2,#ff8a3d)}
+.yc-msg.mod .yc-author{color:var(--ok,#46c97d)}
+.yc-msg.superchat .yc-author{color:#ffd4a8}
+.yc-badge{
+  font:400 12px/1 var(--mono,"Geist Mono",ui-monospace,monospace);
+  color:var(--faint,#857f77);
+}
+.yc-msg.owner .yc-badge{color:var(--accent,#ef5a00)}
+.yc-msg.mod .yc-badge{color:rgba(70,201,125,0.8)}
+.yc-amount{
+  font:500 13px/1 var(--mono,"Geist Mono",ui-monospace,monospace);
+  color:var(--accent-2,#ff8a3d);
+}
+.yc-time{
+  margin-left:auto;flex-shrink:0;
+  font:400 12px/1 var(--mono,"Geist Mono",ui-monospace,monospace);
+  color:rgba(133,127,119,0.55);
+}
+.yc-text{
+  font:400 18px/1.45 var(--sans,Geist,ui-sans-serif,system-ui,sans-serif);
+  letter-spacing:-.01em;
+  color:var(--ink,#f2f1ec);
+  word-break:break-word;
+  text-shadow:0 1px 10px rgba(11,11,12,0.75);
+}
+.yc-emoji{
+  width:20px;height:20px;vertical-align:-4px;margin:0 1px;object-fit:contain;
+}
+
+/* Inside Just Chatting's right panel, add clean horizontal padding */
+.chat-panel .yc-body{padding:16px 20px 20px}

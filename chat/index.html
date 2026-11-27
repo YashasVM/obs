@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>just chatting</title>
+<!--
+  Just Chatting / Chat Scene (1920×1080), matching starting-soon / yash0.in.
+
+  • Open in OBS Browser Source (1920×1080).
+  • Layer your Webcam either:
+      - ABOVE this source, aligned to the 16:9 camera frame (60,124 · 1300×731), OR
+      - BELOW this source using ?cutout=1 (punches a transparent hole in the camera frame).
+  • URL overrides:
+      ?cutout=1             (transparent hole in camera frame for layering above webcam)
+      ?demo=1               (show sample chat messages instead of live YouTube iframe)
+      ?topic=just%20chatting&status=live&name=yashas
+-->
+<style>
+@font-face{font-family:"Geist Pixel";src:url("assets/fonts/GeistPixel.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:Geist;src:url("assets/fonts/Geist.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:"Geist Mono";src:url("assets/fonts/GeistMono.woff2") format("woff2");font-weight:100 900}
+:root{
+  --bg:#0b0b0c;--panel:#101012;--ink:#f2f1ec;--ink-2:#d6d3cc;--mute:#b3aea6;--faint:#857f77;
+  --line:#f2f1ec1a;--line-2:#f2f1ec2e;
+  --accent:#ef5a00;--accent-2:#ff8a3d;--ok:#46c97d;
+  --sans:Geist,ui-sans-serif,system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,monospace;
+  --pixel:"Geist Pixel","Geist Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+html.cutout,html.cutout body,html.cutout #stage,body.cutout,body.cutout #stage{background:transparent}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:var(--bg);transform-origin:center}
+
+/* ── background layer (supports transparent cutout for cam slot) ── */
+.backdrop{position:absolute;inset:0;background:var(--bg);overflow:hidden;z-index:0}
+body.cutout .backdrop{
+  clip-path:polygon(
+    evenodd,
+    0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0,
+    60px 124px, 1360px 124px, 1360px 855px, 60px 855px, 60px 124px
+  );
+}
+.glass{position:absolute;inset:0 0 auto;height:680px;overflow:hidden}
+.glow{position:absolute;inset:-14%;background:
+  radial-gradient(42% 60% at 50% 0%,#ff8a3d 0%,transparent 70%),
+  radial-gradient(40% 55% at 18% 10%,#ef5a00 0%,transparent 72%),
+  radial-gradient(38% 50% at 84% 14%,#d2402e 0%,transparent 70%),
+  linear-gradient(180deg,#7a2c0c 0%,#3a1a2c 45%,var(--bg) 85%);opacity:.74}
+.sweep{position:absolute;top:-10%;left:0;width:520px;height:90%;background:radial-gradient(50% 60% at 50% 20%,#ffb37acc 0%,#ff8a3d55 40%,transparent 72%);mix-blend-mode:screen}
+.ribs{position:absolute;inset:0 -40px;will-change:transform;background:repeating-linear-gradient(90deg,#00000059 0,#00000014 7px,#ffffff10 17px,#ffffff1c 22px,#00000010 31px,#00000066 40px)}
+.fade{position:absolute;inset:0;background:linear-gradient(180deg,#0b0b0c14 0%,#0b0b0c55 30%,#0b0b0cd9 56%,var(--bg) 78%)}
+.vignette{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 58%,#00000090 100%);pointer-events:none;z-index:6}
+
+/* ── top bar ────────────────────────────────────────── */
+.top{position:absolute;left:60px;right:60px;top:34px;height:56px;display:flex;align-items:center;justify-content:space-between;z-index:5}
+.brand{display:flex;align-items:center;gap:18px}
+.brand b{font:400 36px/1 var(--pixel);letter-spacing:-.015em;color:var(--ink)}
+.topic-pill{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:9px;background:#f2f1ec12;border:1px solid var(--line-2);color:var(--ink-2);font:500 14px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.topic-pill i{width:9px;height:9px;border-radius:2px;background:var(--accent);box-shadow:0 0 0 4px #ef5a0033}
+.status{display:inline-flex;align-items:center;gap:11px;padding:9px 15px;border-radius:999px;border:1px solid var(--line-2);background:#0b0b0c66;font:500 14px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.status i{position:relative;width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.status i::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 var(--ring,0px) #46c97d55;opacity:var(--ringo,1)}
+
+/* ── camera frame (1300×731, exact 16:9 at 60,124) ─── */
+.cam-frame{
+  position:absolute;left:60px;top:124px;width:1300px;height:731px;z-index:4;
+  border-radius:14px;border:1px solid var(--line-2);
+  background:radial-gradient(70% 80% at 50% 45%,#151417 0%,#0b0b0d 100%);
+  box-shadow:0 24px 64px #00000077, inset 0 1px 0 #ffffff12;
+  overflow:hidden;
+}
+body.cutout .cam-frame{background:transparent}
+.cam-vignette{position:absolute;inset:0;background:linear-gradient(180deg,transparent 76%,#0b0b0cb8 100%);pointer-events:none}
+.cam-tag{
+  position:absolute;left:22px;bottom:20px;display:inline-flex;align-items:center;gap:10px;
+  padding:8px 14px;border-radius:9px;background:#0b0b0cc8;border:1px solid var(--line-2);
+  backdrop-filter:blur(10px);z-index:3;
+}
+.cam-tag i{width:8px;height:8px;border-radius:2px;background:var(--accent);box-shadow:0 0 0 4px #ef5a0033}
+.cam-tag b{font:400 20px/1 var(--pixel);color:var(--ink)}
+.cam-tag span{font:500 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding-left:10px;border-left:1px solid var(--line)}
+
+/* ── bottom dock under camera (1300×98) ─────────────── */
+.dock{
+  position:absolute;left:60px;top:875px;width:1300px;height:98px;z-index:4;
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  padding:0 24px;border-radius:12px;border:1px solid var(--line-2);background:#0f0f11e0;
+}
+.dock-left{display:flex;align-items:center;gap:18px;min-width:0;flex:1}
+.dock-art{width:58px;height:58px;border-radius:7px;object-fit:cover;flex-shrink:0;border:1px solid var(--line)}
+.mini-graph{display:grid;grid-template-columns:repeat(20,1fr);grid-template-rows:repeat(4,10px);grid-auto-flow:column;gap:3px;flex-shrink:0}
+.mini-graph i{width:10px;height:10px;border-radius:2px;background:#f2f1ec0f}
+.mini-graph i.l0{background:#f2f1ec0f}.mini-graph i.l1{background:#ef5a0047}.mini-graph i.l2{background:#ef5a008a}.mini-graph i.l3{background:#ef5a00d0}.mini-graph i.l4{background:#ff8a3d;box-shadow:0 0 10px #ff8a3d73}
+.dock-info{display:flex;flex-direction:column;gap:5px;min-width:0}
+.dock-label{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.dock-title{font:400 26px/1.1 var(--pixel);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock-sub{font:14px/1 var(--mono);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.social{display:flex;align-items:center;gap:10px;flex-shrink:0;color:var(--ink-2);font:16px var(--mono)}
+.social a{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:9px;color:inherit;text-decoration:none}
+.social svg{width:18px;height:18px;fill:currentColor}
+.social svg.stroke{fill:none;stroke:currentColor;stroke-width:2}
+.social svg.stroke .fill{fill:currentColor;stroke:none}
+
+/* ── live chat panel (right column, 472×849) ────────── */
+.chat-panel{
+  position:absolute;right:60px;top:124px;width:472px;height:849px;z-index:4;
+  display:flex;flex-direction:column;
+  border-radius:14px;border:1px solid var(--line-2);background:#0c0c0ee8;overflow:hidden;
+  box-shadow:0 24px 64px #00000077;
+}
+.chat-head{
+  height:52px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+  border-bottom:1px solid var(--line);background:#121215;
+}
+.chat-head-l{display:flex;align-items:center;gap:10px;font:500 14px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.chat-head-l i{width:9px;height:9px;border-radius:2px;background:var(--accent);box-shadow:0 0 0 4px #ef5a0033}
+.chat-head-r{font:13px/1 var(--mono);color:var(--faint);letter-spacing:.08em;text-transform:uppercase}
+.chat-body{position:relative;flex:1;min-height:0;overflow:hidden}
+.chat-body iframe{display:block;width:100%;height:100%;border:0}
+
+/* ── clean editorial chat stream (offline / ?demo=1) ── */
+.chat-demo{
+  position:absolute;inset:0;padding:20px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;
+  font-size:17px;line-height:1.45;
+}
+.chat-msg{display:flex;flex-direction:column;gap:4px;padding:11px 14px;border-radius:10px;background:#f2f1ec07;border:1px solid var(--line)}
+.chat-msg.highlight{border-color:#ef5a0055;background:#ef5a0014}
+.chat-meta{display:flex;align-items:center;gap:8px;font:500 13px/1 var(--mono);letter-spacing:.03em}
+.chat-user{color:var(--accent-2)}
+.chat-msg.mod .chat-user{color:var(--ok)}
+.chat-badge{font-size:11px;padding:2px 6px;border-radius:4px;background:#f2f1ec14;color:var(--ink-2);text-transform:uppercase;letter-spacing:.08em}
+.chat-time{margin-left:auto;color:var(--faint);font-size:12px}
+.chat-text{color:var(--ink);word-break:break-word}
+
+/* ── ticker ─────────────────────────────────────────── */
+.ticker{position:absolute;left:0;right:0;bottom:0;height:68px;border-top:1px solid var(--line);background:#0b0b0cd8;overflow:hidden;z-index:5}
+.ticker-track{position:absolute;top:0;left:0;height:68px;display:flex;align-items:center;white-space:nowrap;will-change:transform}
+.ticker-seg{display:flex;align-items:center;font:500 15px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.ticker-seg span{display:inline-flex;align-items:center;gap:22px;padding-right:22px}
+.ticker-seg span::after{content:"";width:9px;height:9px;border-radius:2px;background:var(--accent)}
+.ticker-edge{position:absolute;top:0;bottom:0;width:220px;z-index:2;pointer-events:none}
+.ticker-edge.l{left:0;background:linear-gradient(90deg,var(--bg),transparent)}
+.ticker-edge.r{right:0;background:linear-gradient(270deg,var(--bg),transparent)}
+</style>
+<link rel="stylesheet" href="/shared/live-chat.css" />
+<script src="/shared/live-chat.js"></script>
+</head>
+<body>
+<div id="stage">
+  <div class="backdrop">
+    <div class="glass">
+      <div class="glow" id="glow"></div>
+      <div class="sweep" id="sweep"></div>
+      <div class="ribs" id="ribs"></div>
+      <div class="fade"></div>
+    </div>
+  </div>
+
+  <header class="top">
+    <div class="brand">
+      <b id="brand-name"></b>
+      <div class="topic-pill"><i></i><span id="topic"></span></div>
+    </div>
+    <div class="status"><i id="status-dot"></i><span id="status-text"></span></div>
+  </header>
+
+  <section class="cam-frame">
+    <div class="cam-vignette"></div>
+    <div class="cam-tag"><i></i><b id="cam-name"></b><span id="cam-handle"></span></div>
+  </section>
+
+  <section class="dock">
+    <div class="dock-left">
+      <img id="album-art" class="dock-art" alt="" hidden onerror="this.hidden=true">
+      <div class="mini-graph" id="mini-graph"></div>
+      <div class="dock-info">
+        <span class="dock-label" id="dock-label"></span>
+        <span class="dock-title" id="dock-title"></span>
+        <span class="dock-sub" id="dock-sub" hidden></span>
+      </div>
+    </div>
+    <nav class="social" id="social"></nav>
+  </section>
+
+  <aside class="chat-panel">
+    <div class="chat-head">
+      <div class="chat-head-l"><i></i><span>live chat</span></div>
+      <span class="chat-head-r" id="chat-mode-label">youtube</span>
+    </div>
+    <div class="chat-body" id="chat-body"></div>
+  </aside>
+
+  <footer class="ticker">
+    <div class="ticker-track" id="ticker"></div>
+    <div class="ticker-edge l"></div><div class="ticker-edge r"></div>
+  </footer>
+
+  <div class="vignette"></div>
+</div>
+
+<script>
+/* ════════════════ EDIT ME ════════════════ */
+const CONFIG = {
+  loopSeconds: 24,
+  name: 'yashas',
+  handle: '@yvm204',
+  youtubeVideoId: 'sBg153B-LBI',
+  status: 'live now',
+  topic: 'just chatting',
+  idleDockLabel: 'session',
+  idleDockTitle: 'hanging out with chat',
+  socials: [
+    { icon: 'x', label: '@yvm204' },
+    { icon: 'github', label: 'YashasVM' },
+    { icon: 'web', label: 'yash0.in' },
+  ],
+  ticker: ['just chatting', 'ask anything in chat', 'be nice to each other', 'hydrate', 'yash0.in', 'lurkers welcome'],
+  demoMessages: [
+    { user: 'arjun_dev', time: '10:34', text: 'yo! audio and camera look super crisp today' },
+    { user: 'mira.k', badge: 'mod', mod: true, time: '10:35', text: 'welcome in everyone! drop your questions in chat' },
+    { user: 'kieran', time: '10:36', text: 'that fluted glass orange aesthetic is so clean' },
+    { user: 'dev_ryo', time: '10:37', text: 'what are we building on stream after this?' },
+    { user: 'yashas', badge: 'host', highlight: true, time: '10:38', text: 'dialing in the new OBS scenes first, then jumping into code!' },
+    { user: 'nina_ui', time: '10:39', text: 'matches yash0.in seamlessly, super clean layout' },
+  ],
+};
+/* ═════════════════════════════════════════ */
+
+const qs = new URLSearchParams(location.search);
+for (const k of ['name', 'handle', 'status', 'topic']) if (qs.has(k)) CONFIG[k] = qs.get(k);
+if (qs.get('cutout') === '1') { document.documentElement.classList.add('cutout'); document.body.classList.add('cutout'); }
+const RENDER = qs.has('render');
+const DEMO = qs.get('demo') === '1' || !location.protocol.startsWith('http') || !CONFIG.youtubeVideoId || RENDER;
+const T = CONFIG.loopSeconds, TAU = Math.PI * 2;
+const $ = (id) => document.getElementById(id);
+
+const stage = $('stage');
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${s.toFixed(5)})`;
+}
+addEventListener('resize', fit);
+fit();
+
+const ICONS = {
+  x: '<svg viewBox="0 0 24 24"><path d="M18.9 2.5h3.68l-8.04 9.2L24 21.5h-7.4l-5.8-7.58-6.62 7.58H.5l7.97-9.12L.1 2.5h7.59l5.24 6.93L18.9 2.5Zm-1.3 17.1h2.04L6.6 4.3H4.4L17.6 19.6Z"/></svg>',
+  github: '<svg viewBox="0 0 24 24"><path d="M12 .7a11.3 11.3 0 0 0-3.57 22.02c.57.1.78-.25.78-.55v-2.1c-3.17.69-3.84-1.34-3.84-1.34-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.67 1.25 3.32.96.1-.74.4-1.25.72-1.54-2.53-.29-5.2-1.27-5.2-5.65 0-1.25.45-2.27 1.18-3.07-.12-.29-.51-1.45.11-3.03 0 0 .96-.31 3.12 1.17a10.8 10.8 0 0 1 5.68 0c2.16-1.48 3.12-1.17 3.12-1.17.62 1.58.23 2.74.11 3.03.73.8 1.18 1.82 1.18 3.07 0 4.39-2.68 5.35-5.22 5.63.41.35.77 1.04.77 2.1v3.13c0 .3.21.66.79.55A11.3 11.3 0 0 0 12 .7Z"/></svg>',
+  instagram: '<svg class="stroke" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle class="fill" cx="17.4" cy="6.7" r="1"/></svg>',
+  web: '<svg class="stroke" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c2.6 2.6 3.8 5.6 3.8 9.2s-1.2 6.6-3.8 9.2c-2.6-2.6-3.8-5.6-3.8-9.2S9.4 5.4 12 2.8Z"/></svg>',
+};
+
+$('brand-name').textContent = CONFIG.name;
+$('topic').textContent = CONFIG.topic;
+$('status-text').textContent = CONFIG.status;
+$('cam-name').textContent = CONFIG.name;
+$('cam-handle').textContent = CONFIG.handle;
+$('dock-label').textContent = CONFIG.idleDockLabel;
+$('dock-title').textContent = CONFIG.idleDockTitle;
+$('social').innerHTML = CONFIG.socials.map((s) => `<a>${ICONS[s.icon] || ICONS.web}<span>${s.label}</span></a>`).join('');
+
+window.mountYashasChat?.($('chat-body'), {
+  videoId: CONFIG.youtubeVideoId,
+  demo: DEMO,
+  hideHeader: true,
+  externalStatusEl: $('chat-mode-label'),
+});
+
+if (!RENDER && location.protocol.startsWith('http')) {
+  async function updateTrack() {
+    try {
+      const response = await fetch('/now-playing', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Track unavailable');
+      const track = await response.json();
+      const playing = track?.status === 'Playing';
+      const art = $('album-art');
+      const artUrl = track?.art?.startsWith('file:') ? '/art?' + encodeURIComponent(track.art + track.title + track.artist) : track?.art;
+      art.hidden = !playing || !artUrl;
+      if (artUrl && art.getAttribute('src') !== artUrl) art.src = artUrl;
+      $('dock-label').textContent = playing ? 'now playing' : CONFIG.idleDockLabel;
+      $('dock-title').textContent = playing ? track.title : CONFIG.idleDockTitle;
+      $('dock-sub').hidden = !playing || !track.artist;
+      $('dock-sub').textContent = playing ? track.artist : '';
+    } catch {
+      $('album-art').hidden = true;
+      $('dock-label').textContent = CONFIG.idleDockLabel;
+      $('dock-title').textContent = CONFIG.idleDockTitle;
+      $('dock-sub').hidden = true;
+    }
+  }
+  updateTrack();
+  setInterval(updateTrack, 2000);
+}
+
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrap = (v, m) => ((v % m) + m) % m;
+
+const COLS = 20, ROWS = 4, cells = [];
+{
+  const r = rng(303), g = $('mini-graph');
+  for (let c = 0; c < COLS; c++) for (let w = 0; w < ROWS; w++) {
+    const el = document.createElement('i');
+    const v = r();
+    cells.push({ el, c, w, base: v < 0.55 ? 0 : v < 0.82 ? 1 : 2, k: 1 + Math.floor(r() * 3), ph: r(), lvl: -1 });
+    g.appendChild(el);
+  }
+}
+
+const seg = () => `<div class="ticker-seg">${CONFIG.ticker.map((s) => `<span>${s}</span>`).join('')}</div>`;
+$('ticker').innerHTML = seg() + seg() + seg() + seg();
+let segW = 0;
+function measure() {
+  segW = $('ticker').firstElementChild.offsetWidth;
+  const copies = Math.ceil(1920 / segW) + 2;
+  $('ticker').innerHTML = Array.from({ length: copies }, seg).join('');
+}
+
+const glow = $('glow'), sweep = $('sweep'), ribs = $('ribs'), dotEl = $('status-dot'), ticker = $('ticker');
+
+function renderAt(time) {
+  const t = wrap(time / 2, T), p = t / T, graphP = wrap(time, T) / T;
+
+  glow.style.transform = `translate3d(${(3 * Math.sin(TAU * p)).toFixed(3)}%,${(-1.5 + 1.5 * Math.cos(TAU * p)).toFixed(3)}%,0) scale(${(1.05 + 0.03 * Math.sin(TAU * 2 * p)).toFixed(4)})`;
+  glow.style.opacity = (0.7 + 0.08 * Math.sin(TAU * 3 * p)).toFixed(3);
+  ribs.style.transform = `translateX(${(p * 40 * 6 % 40).toFixed(2)}px)`;
+  const q = wrap(p * 2, 1);
+  sweep.style.transform = `translateX(${(-600 + q * 3120).toFixed(1)}px)`;
+  sweep.style.opacity = (0.52 * Math.sin(Math.PI * q)).toFixed(3);
+
+  const pu = wrap(t / 2, 1);
+  dotEl.style.setProperty('--ring', `${(pu * 11).toFixed(2)}px`);
+  dotEl.style.setProperty('--ringo', (1 - pu).toFixed(3));
+
+  const P = COLS + 10, pos = graphP * P * 2;
+  for (const c of cells) {
+    const dist = wrap(c.c + c.w * 0.5 - pos + P / 2, P) - P / 2;
+    const wave = Math.exp(-(dist * dist) / 8);
+    const tw = Math.sin(TAU * (c.k * 3 * graphP + c.ph)) > 0.92 ? 2 : 0;
+    const lvl = clamp(Math.round(c.base * 0.7 + wave * 4 + tw), 0, 4);
+    if (lvl !== c.lvl) { c.el.className = 'l' + lvl; c.lvl = lvl; }
+  }
+
+  ticker.style.transform = `translate3d(${(-wrap(time / (T * 4) * segW, segW)).toFixed(2)}px,0,0)`;
+}
+
+window.renderAt = renderAt;
+Promise.all(['400 36px "Geist Pixel"', '400 16px "Geist Mono"', '500 17px Geist'].map((f) => document.fonts.load(f))).then(() => document.fonts.ready).then(() => {
+  measure();
+  renderAt(0);
+  window.__loop = T * 4;
+  window.__ready = true;
+  if (!RENDER) {
+    const t0 = performance.now();
+    const tick = (now) => { renderAt((now - t0) / 1000); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+});
+</script>
+</body>
+</html>
