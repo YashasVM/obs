@@ -46,7 +46,7 @@
         "mixers": 255,
         "sync": 0,
         "flags": 0,
-        "volume": 0.0,
+        "volume": 0,
         "balance": 0.5,
         "enabled": true,
         "muted": false,
@@ -86,7 +86,7 @@
             "mixers": 255,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -126,7 +126,7 @@
             "mixers": 255,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -166,7 +166,7 @@
             "mixers": 255,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -206,47 +206,7 @@
             "mixers": 255,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
-            "balance": 0.5,
-            "enabled": true,
-            "muted": false,
-            "push-to-mute": false,
-            "push-to-mute-delay": 0,
-            "push-to-talk": false,
-            "push-to-talk-delay": 0,
-            "hotkeys": {
-                "libobs.mute": [],
-                "libobs.unmute": [],
-                "libobs.monitor-on": [],
-                "libobs.monitor-off": [],
-                "libobs.push-to-mute": [],
-                "libobs.push-to-talk": [],
-                "ObsBrowser.Refresh": []
-            },
-            "deinterlace_mode": 0,
-            "deinterlace_field_order": 0,
-            "monitoring_type": 0,
-            "monitoring_enabled": false,
-            "private_settings": {}
-        },
-        {
-            "prev_ver": 553648131,
-            "name": "Webcam Overlay (Web)",
-            "uuid": "e40f2a50-e6bc-4d26-9c22-2da6dc2c6c6d",
-            "id": "browser_source",
-            "versioned_id": "browser_source",
-            "settings": {
-                "is_local_file": false,
-                "url": "http://127.0.0.1:8799/webcam-overlay/",
-                "width": 1280,
-                "height": 720,
-                "shutdown": false,
-                "restart_when_active": false
-            },
-            "mixers": 255,
-            "sync": 0,
-            "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -277,12 +237,12 @@
             "versioned_id": "monitor_capture",
             "settings": {
                 "method": 0,
-                "monitor_id": "\\\\?\\DISPLAY#BOE0C73#4&2a9f9f99&0&UID8388688#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}"
+                "monitor_id": "\\\\?\\DISPLAY#HPN3813#5&ad5ee5a&0&UID4352#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}"
             },
             "mixers": 0,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -367,7 +327,7 @@
             "mixers": 255,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -404,10 +364,10 @@
                         "source_uuid": "2a71f3a4-7e18-4d31-b8a9-be1a0edda103",
                         "visible": true,
                         "locked": false,
-                        "rot": 0.0,
+                        "rot": 0,
                         "scale_ref": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1920,
+                            "y": 1080
                         },
                         "align": 5,
                         "bounds_type": 0,
@@ -420,28 +380,28 @@
                         "id": 1,
                         "group_item_backup": false,
                         "pos": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "pos_rel": {
                             "x": -1.7777777910232544,
-                            "y": -1.0
+                            "y": -1
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "scale_rel": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "bounds": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "bounds_rel": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "scale_filter": "disable",
                         "blend_method": "default",
@@ -459,7 +419,7 @@
             "mixers": 0,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -494,10 +454,10 @@
                         "source_uuid": "4d32689e-ced1-419c-8e8c-fcc4790b7dd8",
                         "visible": true,
                         "locked": false,
-                        "rot": 180.0,
+                        "rot": 180,
                         "scale_ref": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1920,
+                            "y": 1080
                         },
                         "align": 5,
                         "bounds_type": 2,
@@ -510,24 +470,24 @@
                         "id": 4,
                         "group_item_backup": false,
                         "pos": {
-                            "x": 1360.0,
-                            "y": 855.0
+                            "x": 1360,
+                            "y": 855
                         },
                         "pos_rel": {
                             "x": 0.7407407164573669,
                             "y": 0.5833336114883423
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "scale_rel": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "bounds": {
-                            "x": 1300.0,
-                            "y": 731.0
+                            "x": 1300,
+                            "y": 731
                         },
                         "bounds_rel": {
                             "x": 2.407407522201538,
@@ -549,10 +509,10 @@
                         "source_uuid": "d011c540-0756-4c9c-9c00-979dd9284fee",
                         "visible": true,
                         "locked": false,
-                        "rot": 0.0,
+                        "rot": 0,
                         "scale_ref": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1920,
+                            "y": 1080
                         },
                         "align": 5,
                         "bounds_type": 0,
@@ -565,28 +525,28 @@
                         "id": 2,
                         "group_item_backup": false,
                         "pos": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "pos_rel": {
                             "x": -1.7777777910232544,
-                            "y": -1.0
+                            "y": -1
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "scale_rel": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "bounds": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "bounds_rel": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "scale_filter": "disable",
                         "blend_method": "default",
@@ -604,7 +564,7 @@
             "mixers": 0,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -641,10 +601,10 @@
                         "source_uuid": "31fea5bc-a56e-44e7-84d5-6cbce2292a1f",
                         "visible": true,
                         "locked": false,
-                        "rot": 0.0,
+                        "rot": 0,
                         "scale_ref": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1920,
+                            "y": 1080
                         },
                         "align": 5,
                         "bounds_type": 2,
@@ -657,28 +617,28 @@
                         "id": 1,
                         "group_item_backup": false,
                         "pos": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "pos_rel": {
                             "x": -1.7777777910232544,
-                            "y": -1.0
+                            "y": -1
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "scale_rel": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "bounds": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1920,
+                            "y": 1080
                         },
                         "bounds_rel": {
                             "x": 3.555555582046509,
-                            "y": 2.0
+                            "y": 2
                         },
                         "scale_filter": "disable",
                         "blend_method": "default",
@@ -696,10 +656,10 @@
                         "source_uuid": "4d32689e-ced1-419c-8e8c-fcc4790b7dd8",
                         "visible": true,
                         "locked": false,
-                        "rot": 180.0,
+                        "rot": 180,
                         "scale_ref": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1920,
+                            "y": 1080
                         },
                         "align": 5,
                         "bounds_type": 2,
@@ -712,24 +672,24 @@
                         "id": 4,
                         "group_item_backup": false,
                         "pos": {
-                            "x": 1892.0,
-                            "y": 1052.0
+                            "x": 1892,
+                            "y": 1052
                         },
                         "pos_rel": {
                             "x": 1.7259259223937988,
                             "y": 0.9481481313705444
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "scale_rel": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "bounds": {
-                            "x": 480.0,
-                            "y": 270.0
+                            "x": 480,
+                            "y": 270
                         },
                         "bounds_rel": {
                             "x": 0.8888888955116272,
@@ -751,10 +711,10 @@
                         "source_uuid": "e40f2a50-e6bc-4d26-9c22-2da6dc2c6c6d",
                         "visible": true,
                         "locked": false,
-                        "rot": 0.0,
+                        "rot": 0,
                         "scale_ref": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1920,
+                            "y": 1080
                         },
                         "align": 5,
                         "bounds_type": 2,
@@ -767,24 +727,24 @@
                         "id": 3,
                         "group_item_backup": false,
                         "pos": {
-                            "x": 1412.0,
-                            "y": 782.0
+                            "x": 1412,
+                            "y": 782
                         },
                         "pos_rel": {
                             "x": 0.8370370268821716,
                             "y": 0.44814813137054443
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "scale_rel": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "bounds": {
-                            "x": 480.0,
-                            "y": 270.0
+                            "x": 480,
+                            "y": 270
                         },
                         "bounds_rel": {
                             "x": 0.8888888955116272,
@@ -806,7 +766,7 @@
             "mixers": 0,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -818,10 +778,8 @@
                 "OBSBasic.SelectScene": [],
                 "libobs.show_scene_item.1": [],
                 "libobs.hide_scene_item.1": [],
-                "libobs.show_scene_item.4": [],
-                "libobs.hide_scene_item.4": [],
-                "libobs.show_scene_item.3": [],
-                "libobs.hide_scene_item.3": []
+                "libobs.show_scene_item.5": [],
+                "libobs.hide_scene_item.5": []
             },
             "deinterlace_mode": 0,
             "deinterlace_field_order": 0,
@@ -845,10 +803,10 @@
                         "source_uuid": "fd2f7682-fd2c-4e7d-9cf1-7fd86f8dc582",
                         "visible": true,
                         "locked": false,
-                        "rot": 0.0,
+                        "rot": 0,
                         "scale_ref": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1920,
+                            "y": 1080
                         },
                         "align": 5,
                         "bounds_type": 0,
@@ -861,28 +819,28 @@
                         "id": 1,
                         "group_item_backup": false,
                         "pos": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "pos_rel": {
                             "x": -1.7777777910232544,
-                            "y": -1.0
+                            "y": -1
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "scale_rel": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "bounds": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "bounds_rel": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "scale_filter": "disable",
                         "blend_method": "default",
@@ -900,7 +858,7 @@
             "mixers": 0,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -935,10 +893,10 @@
                         "source_uuid": "d164ba8b-b148-4cdb-9768-70c0b1ca36bb",
                         "visible": true,
                         "locked": false,
-                        "rot": 0.0,
+                        "rot": 0,
                         "scale_ref": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1920,
+                            "y": 1080
                         },
                         "align": 5,
                         "bounds_type": 0,
@@ -951,28 +909,28 @@
                         "id": 1,
                         "group_item_backup": false,
                         "pos": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "pos_rel": {
                             "x": -1.7777777910232544,
-                            "y": -1.0
+                            "y": -1
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "scale_rel": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "bounds": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "bounds_rel": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "scale_filter": "disable",
                         "blend_method": "default",
@@ -990,7 +948,7 @@
             "mixers": 0,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -1025,10 +983,10 @@
                         "source_uuid": "4d32689e-ced1-419c-8e8c-fcc4790b7dd8",
                         "visible": true,
                         "locked": false,
-                        "rot": 0.0,
+                        "rot": 0,
                         "scale_ref": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1920,
+                            "y": 1080
                         },
                         "align": 5,
                         "bounds_type": 0,
@@ -1041,28 +999,28 @@
                         "id": 1,
                         "group_item_backup": false,
                         "pos": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "pos_rel": {
                             "x": -1.7777777910232544,
-                            "y": -1.0
+                            "y": -1
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "scale_rel": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "bounds": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "bounds_rel": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "scale_filter": "disable",
                         "blend_method": "default",
@@ -1080,10 +1038,10 @@
                         "source_uuid": "72784246-676e-44d7-94d6-0e700e6cc817",
                         "visible": true,
                         "locked": false,
-                        "rot": 0.0,
+                        "rot": 0,
                         "scale_ref": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1920,
+                            "y": 1080
                         },
                         "align": 5,
                         "bounds_type": 0,
@@ -1096,28 +1054,28 @@
                         "id": 2,
                         "group_item_backup": false,
                         "pos": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "pos_rel": {
                             "x": -1.7777777910232544,
-                            "y": -1.0
+                            "y": -1
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "scale_rel": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 1,
+                            "y": 1
                         },
                         "bounds": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "bounds_rel": {
-                            "x": 0.0,
-                            "y": 0.0
+                            "x": 0,
+                            "y": 0
                         },
                         "scale_filter": "disable",
                         "blend_method": "default",
@@ -1135,7 +1093,7 @@
             "mixers": 0,
             "sync": 0,
             "flags": 0,
-            "volume": 1.0,
+            "volume": 1,
             "balance": 0.5,
             "enabled": true,
             "muted": false,
@@ -1156,9 +1114,381 @@
             "monitoring_enabled": false,
             "canvas_uuid": "6c69626f-6273-4c00-9d88-c5136d61696e",
             "private_settings": {}
+        },
+        {
+            "prev_ver": 553648131,
+            "name": "Webcam Overlay (Web)",
+            "uuid": "e40f2a50-e6bc-4d26-9c22-2da6dc2c6c6d",
+            "id": "browser_source",
+            "versioned_id": "browser_source",
+            "settings": {
+                "is_local_file": false,
+                "url": "http://127.0.0.1:8799/webcam-overlay/",
+                "width": 1280,
+                "height": 720,
+                "shutdown": false,
+                "restart_when_active": false
+            },
+            "mixers": 255,
+            "sync": 0,
+            "flags": 0,
+            "volume": 1,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "push-to-mute": false,
+            "push-to-mute-delay": 0,
+            "push-to-talk": false,
+            "push-to-talk-delay": 0,
+            "hotkeys": {
+                "libobs.mute": [],
+                "libobs.unmute": [],
+                "libobs.monitor-on": [],
+                "libobs.monitor-off": [],
+                "libobs.push-to-mute": [],
+                "libobs.push-to-talk": [],
+                "ObsBrowser.Refresh": []
+            },
+            "deinterlace_mode": 0,
+            "deinterlace_field_order": 0,
+            "monitoring_type": 0,
+            "monitoring_enabled": false,
+            "private_settings": {}
+        },
+        {
+            "prev_ver": 553648131,
+            "name": "Main (Screen + Cam No BG)",
+            "uuid": "45c9a7b2-4e55-44bb-bdc0-9db79e805394",
+            "id": "scene",
+            "versioned_id": "scene",
+            "settings": {
+                "custom_size": false,
+                "id_counter": 5,
+                "items": [
+                    {
+                        "name": "Display Capture",
+                        "source_uuid": "31fea5bc-a56e-44e7-84d5-6cbce2292a1f",
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0,
+                        "scale_ref": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "align": 5,
+                        "bounds_type": 2,
+                        "bounds_align": 0,
+                        "bounds_crop": false,
+                        "crop_left": 0,
+                        "crop_top": 0,
+                        "crop_right": 0,
+                        "crop_bottom": 0,
+                        "id": 1,
+                        "group_item_backup": false,
+                        "pos": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "pos_rel": {
+                            "x": -1.7777777910232544,
+                            "y": -1
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1
+                        },
+                        "scale_rel": {
+                            "x": 1,
+                            "y": 1
+                        },
+                        "bounds": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "bounds_rel": {
+                            "x": 3.555555582046509,
+                            "y": 2
+                        },
+                        "scale_filter": "disable",
+                        "blend_method": "default",
+                        "blend_type": "normal",
+                        "show_transition": {
+                            "duration": 0
+                        },
+                        "hide_transition": {
+                            "duration": 0
+                        },
+                        "private_settings": {}
+                    },
+                    {
+                        "name": "OpenStream Camera",
+                        "source_uuid": "4d32689e-ced1-419c-8e8c-fcc4790b7dd8",
+                        "visible": true,
+                        "locked": false,
+                        "rot": 180,
+                        "scale_ref": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "align": 5,
+                        "bounds_type": 2,
+                        "bounds_align": 0,
+                        "bounds_crop": false,
+                        "crop_left": 0,
+                        "crop_top": 0,
+                        "crop_right": 0,
+                        "crop_bottom": 0,
+                        "id": 1,
+                        "group_item_backup": true,
+                        "pos": {
+                            "x": 1892,
+                            "y": 1052
+                        },
+                        "pos_rel": {
+                            "x": 1.7259259223937988,
+                            "y": 0.9481481313705444
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1
+                        },
+                        "scale_rel": {
+                            "x": 1,
+                            "y": 1
+                        },
+                        "bounds": {
+                            "x": 480,
+                            "y": 270
+                        },
+                        "bounds_rel": {
+                            "x": 0.8888888955116272,
+                            "y": 0.5
+                        },
+                        "scale_filter": "disable",
+                        "blend_method": "default",
+                        "blend_type": "normal",
+                        "show_transition": {
+                            "duration": 0
+                        },
+                        "hide_transition": {
+                            "duration": 0
+                        },
+                        "private_settings": {}
+                    },
+                    {
+                        "name": "Cam (No BG)",
+                        "source_uuid": "94700ca3-6a42-4565-aeb9-524288a9fc1e",
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0,
+                        "scale_ref": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "align": 5,
+                        "bounds_type": 0,
+                        "bounds_align": 0,
+                        "bounds_crop": false,
+                        "crop_left": 0,
+                        "crop_top": 0,
+                        "crop_right": 0,
+                        "crop_bottom": 0,
+                        "id": 5,
+                        "group_item_backup": false,
+                        "pos": {
+                            "x": 1412,
+                            "y": 782
+                        },
+                        "pos_rel": {
+                            "x": 0.8370370268821716,
+                            "y": 0.44814813137054443
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1
+                        },
+                        "scale_rel": {
+                            "x": 1,
+                            "y": 1
+                        },
+                        "bounds": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "bounds_rel": {
+                            "x": 0,
+                            "y": 0
+                        },
+                        "scale_filter": "disable",
+                        "blend_method": "default",
+                        "blend_type": "normal",
+                        "show_transition": {
+                            "duration": 0
+                        },
+                        "hide_transition": {
+                            "duration": 0
+                        },
+                        "private_settings": {
+                            "collapsed": false
+                        }
+                    }
+                ]
+            },
+            "mixers": 0,
+            "sync": 0,
+            "flags": 0,
+            "volume": 1,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "push-to-mute": false,
+            "push-to-mute-delay": 0,
+            "push-to-talk": false,
+            "push-to-talk-delay": 0,
+            "hotkeys": {},
+            "deinterlace_mode": 0,
+            "deinterlace_field_order": 0,
+            "monitoring_type": 0,
+            "monitoring_enabled": false,
+            "canvas_uuid": "6c69626f-6273-4c00-9d88-c5136d61696e",
+            "private_settings": {}
         }
     ],
-    "groups": [],
+    "groups": [
+        {
+            "prev_ver": 553648131,
+            "name": "Cam (No BG)",
+            "uuid": "94700ca3-6a42-4565-aeb9-524288a9fc1e",
+            "id": "group",
+            "versioned_id": "group",
+            "settings": {
+                "custom_size": true,
+                "id_counter": 1,
+                "items": [
+                    {
+                        "name": "OpenStream Camera",
+                        "source_uuid": "4d32689e-ced1-419c-8e8c-fcc4790b7dd8",
+                        "visible": true,
+                        "locked": false,
+                        "rot": 180,
+                        "scale_ref": {
+                            "x": 1920,
+                            "y": 1080
+                        },
+                        "align": 5,
+                        "bounds_type": 2,
+                        "bounds_align": 0,
+                        "bounds_crop": false,
+                        "crop_left": 0,
+                        "crop_top": 0,
+                        "crop_right": 0,
+                        "crop_bottom": 0,
+                        "id": 1,
+                        "group_item_backup": false,
+                        "pos": {
+                            "x": 480,
+                            "y": 270.00006103515625
+                        },
+                        "pos_rel": {
+                            "x": -0.8888888955116272,
+                            "y": -0.49999991059303284
+                        },
+                        "scale": {
+                            "x": 1,
+                            "y": 1
+                        },
+                        "scale_rel": {
+                            "x": 1,
+                            "y": 1
+                        },
+                        "bounds": {
+                            "x": 480,
+                            "y": 270
+                        },
+                        "bounds_rel": {
+                            "x": 0.8888888955116272,
+                            "y": 0.5
+                        },
+                        "scale_filter": "disable",
+                        "blend_method": "default",
+                        "blend_type": "normal",
+                        "show_transition": {
+                            "duration": 0
+                        },
+                        "hide_transition": {
+                            "duration": 0
+                        },
+                        "private_settings": {}
+                    }
+                ],
+                "cx": 481,
+                "cy": 271
+            },
+            "mixers": 0,
+            "sync": 0,
+            "flags": 0,
+            "volume": 1,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "push-to-mute": false,
+            "push-to-mute-delay": 0,
+            "push-to-talk": false,
+            "push-to-talk-delay": 0,
+            "hotkeys": {
+                "libobs.show_scene_item.1": [],
+                "libobs.hide_scene_item.1": []
+            },
+            "deinterlace_mode": 0,
+            "deinterlace_field_order": 0,
+            "monitoring_type": 0,
+            "monitoring_enabled": false,
+            "canvas_uuid": "6c69626f-6273-4c00-9d88-c5136d61696e",
+            "private_settings": {},
+            "filters": [
+                {
+                    "prev_ver": 553648131,
+                    "name": "Background Removal",
+                    "uuid": "2db9748c-3b80-40c7-a10e-2cdc86db5468",
+                    "id": "background_removal",
+                    "versioned_id": "background_removal",
+                    "settings": {
+                        "stop_when_source_is_inactive": true,
+                        "enable_threshold": true,
+                        "threshold": 0.5,
+                        "contour_filter": 0.05,
+                        "smooth_contour": 0.5,
+                        "mask_expansion": 0,
+                        "feather": 0.05,
+                        "useGPU": "cpu",
+                        "model_select": "models/rvm_mobilenetv3_fp32.with_runtime_opt.ort",
+                        "blur_background": 0,
+                        "numThreads": 4,
+                        "temporal_smooth_factor": 0.85,
+                        "image_similarity_threshold": 35,
+                        "enable_image_similarity": true
+                    },
+                    "mixers": 0,
+                    "sync": 0,
+                    "flags": 0,
+                    "volume": 1,
+                    "balance": 0.5,
+                    "enabled": true,
+                    "muted": false,
+                    "push-to-mute": false,
+                    "push-to-mute-delay": 0,
+                    "push-to-talk": false,
+                    "push-to-talk-delay": 0,
+                    "hotkeys": {},
+                    "deinterlace_mode": 0,
+                    "deinterlace_field_order": 0,
+                    "monitoring_type": 0,
+                    "monitoring_enabled": false,
+                    "private_settings": {}
+                }
+            ]
+        }
+    ],
     "scene_order": [
         {
             "name": "Starting Soon"
@@ -1170,6 +1500,9 @@
             "name": "Main (Screen + Cam)"
         },
         {
+            "name": "Main (Screen + Cam No BG)"
+        },
+        {
             "name": "Be Right Back"
         },
         {
@@ -1179,8 +1512,8 @@
             "name": "Scene 2"
         }
     ],
-    "current_scene": "Scene 2",
-    "current_program_scene": "Starting Soon",
+    "current_scene": "Main (Screen + Cam)",
+    "current_program_scene": "Main (Screen + Cam)",
     "canvases": [],
     "current_transition": "GitHub Dot Tsunami",
     "transition_duration": 650,
@@ -1220,19 +1553,12 @@
         }
     ],
     "quick_transitions": [],
-    "saved_projectors": [
-        {
-            "monitor": 0,
-            "type": 3,
-            "geometry": "AdnQywADAAAAAAAHAAAAAAAABfgAAANYAAAABwAAAB4AAAYGAAADaQAAAAAABAAABgAAAAAAAAAAAAAABf8AAANf",
-            "alwaysOnTopOverridden": false
-        }
-    ],
+    "saved_projectors": [],
     "preview_locked": false,
     "scaling_enabled": false,
-    "scaling_level": -22,
-    "scaling_off_x": 0.0,
-    "scaling_off_y": 0.0,
+    "scaling_level": -18,
+    "scaling_off_x": 0,
+    "scaling_off_y": 0,
     "virtual-camera": {
         "type2": 3
     },
