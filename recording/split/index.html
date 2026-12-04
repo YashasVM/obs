@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>studio split · screen + side cam — yashas</title>
+<!--
+  Studio Split (Screen + Side Cam) — 1920×1080 OBS Browser Source (yash0.in dark studio aesthetic).
+
+  • Place this Browser Source (1920×1080) with ?cutout=1 ABOVE your Screen Capture and Camera sources.
+  • Exact OBS Source Cutout Coordinates (1920×1080 canvas):
+      ┌─────────────────────────────────────────────────────────────────────────┐
+      │ 1. Left Screen Window (16:9)                                            │
+      │    Position:  x = 48,   y = 132                                         │
+      │    Size:      width = 1312, height = 738   (bottom-right: 1360, 870)    │
+      │    Chrome bar above screen: x = 48, y = 96, width = 1312, height = 36   │
+      │                                                                         │
+      │ 2. Right Side Cam (16:9)                                                │
+      │    Position:  x = 1396, y = 260                                         │
+      │    Size:      width = 476,  height = 268   (bottom-right: 1872, 528)    │
+      │                                                                         │
+      │ 3. Session Card (below Side Cam, built into overlay)                    │
+      │    Position:  x = 1396, y = 552                                         │
+      │    Size:      width = 476,  height = 318   (bottom-right: 1872, 870)    │
+      └─────────────────────────────────────────────────────────────────────────┘
+
+  • Live-syncs title, subtitle, tag, and episode from /api/recording when served over http(s).
+  • URL overrides:
+      ?cutout=1        Transparent cutouts for BOTH screen and side cam (use in OBS)
+      ?preview=1       Shows dark studio placeholder surfaces inside both frames
+      ?title=...       Override video title
+      ?sub=...         Override subtitle
+      ?tag=...         Override tag badge (default: DEVLOG)
+      ?ep=...          Override episode badge (e.g. ?ep=01 or ?ep=none)
+      ?name=...        Override creator name (default: yashas)
+-->
+<style>
+@font-face{font-family:"Geist Pixel";src:url("../assets/fonts/GeistPixel.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:Geist;src:url("../assets/fonts/Geist.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:"Geist Mono";src:url("../assets/fonts/GeistMono.woff2") format("woff2");font-weight:100 900}
+
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes orbit {
+  from { --angle: 0deg; }
+  to   { --angle: 360deg; }
+}
+
+:root{
+  --bg:#0b0b0c;--panel:#101012;--ink:#f2f1ec;--ink-2:#d6d3cc;--mute:#b3aea6;--faint:#857f77;
+  --line:#f2f1ec1a;--line-2:#f2f1ec2e;
+  --accent:#ef5a00;--accent-2:#ff8a3d;
+  --sans:Geist,ui-sans-serif,system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,monospace;
+  --pixel:"Geist Pixel","Geist Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;
+  background:var(--bg);color:var(--ink);
+  font-family:var(--sans);-webkit-font-smoothing:antialiased;
+}
+body.cutout, body.cutout #stage{background:transparent}
+#stage{
+  position:absolute;left:50%;top:50%;
+  width:1920px;height:1080px;overflow:hidden;
+  background:var(--bg);transform-origin:center;
+}
+
+/* ── Fluted-glass ember studio backdrop (punched with 2 holes in ?cutout=1) ── */
+.backdrop{
+  position:absolute;inset:0;z-index:1;
+  background:var(--bg);overflow:hidden;
+}
+body.cutout .backdrop,
+body.cutout .grain{
+  clip-path:polygon(
+    evenodd,
+    0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0,
+    48px 132px, 1360px 132px, 1360px 870px, 48px 870px, 48px 132px, 0 0,
+    1396px 0, 1396px 260px, 1872px 260px, 1872px 528px, 1396px 528px, 1396px 260px, 1396px 0, 0 0
+  );
+}
+.glass{position:absolute;inset:0;overflow:hidden}
+.glow{
+  position:absolute;inset:-14%;
+  background:
+    radial-gradient(44% 58% at 50% 0%,#ff8a3d 0%,transparent 68%),
+    radial-gradient(38% 52% at 14% 12%,#ef5a00 0%,transparent 72%),
+    radial-gradient(38% 50% at 88% 16%,#d2402e 0%,transparent 70%),
+    radial-gradient(34% 42% at 84% 88%,#5c200d 0%,transparent 70%),
+    linear-gradient(180deg,#63230b 0%,#261321 44%,var(--bg) 84%);
+  opacity:.74;will-change:transform,opacity;
+}
+.sweep{
+  position:absolute;top:-10%;left:0;width:540px;height:100%;
+  background:radial-gradient(50% 55% at 50% 22%,#ffb37acc 0%,#ff8a3d4d 40%,transparent 72%);
+  mix-blend-mode:screen;will-change:transform,opacity;
+}
+.ribs{
+  position:absolute;inset:0 -40px;will-change:transform;
+  background:repeating-linear-gradient(90deg,
+    #00000059 0,#00000014 7px,
+    #ffffff10 17px,#ffffff1c 22px,
+    #00000010 31px,#00000066 40px
+  );
+}
+.fade{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,#0b0b0c1c 0%,#0b0b0c60 36%,#0b0b0cd8 68%,var(--bg) 92%);
+}
+.vignette{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 94% at 50% 48%,transparent 56%,#00000099 100%);
+}
+
+/* ── Subtle cinema SVG film-grain texture ───────────── */
+.grain{
+  position:absolute;inset:0;z-index:12;pointer-events:none;
+  opacity:.035;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:220px 220px;
+}
+
+/* ── Top studio header (y=28..72) ───────────────────── */
+.top-strip{
+  position:absolute;left:48px;right:48px;top:30px;height:42px;z-index:6;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.brand-row{display:flex;align-items:center;gap:14px}
+.brand-row b{font:400 28px/1 var(--pixel);letter-spacing:-.015em;color:var(--ink)}
+.brand-row .divider{width:1px;height:16px;background:var(--line-2)}
+.brand-row .mode-label{font:500 13px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.top-meta{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:8px 14px;border-radius:999px;
+  border:1px solid var(--line);background:#0b0b0c70;
+  font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);
+}
+.sq{width:8px;height:8px;border-radius:2px;background:var(--accent);box-shadow:0 0 0 3.5px #ef5a0033;flex-shrink:0}
+
+/* ── Left Screen Frame: chrome bar (48,96 1312×36) + viewport (48,132 1312×738) ── */
+.screen-chrome{
+  position:absolute;left:48px;top:96px;width:1312px;height:36px;z-index:6;
+  border-radius:12px 12px 0 0;
+  border:1px solid var(--line-2);border-bottom:1px solid #f2f1ec14;
+  background:linear-gradient(180deg,#18181be8 0%,#111114f0 100%);
+  padding:0 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+}
+.win-dots{display:flex;align-items:center;gap:7px;width:96px}
+.win-dots i{width:9px;height:9px;border-radius:50%;background:#f2f1ec24;border:1px solid #f2f1ec14}
+.win-dots i:first-child{background:#ef5a00aa;border-color:#ff8a3d55}
+.win-title{
+  flex:1;text-align:center;min-width:0;padding:0 16px;
+  font:500 13px/1 var(--mono);letter-spacing:.06em;color:var(--ink-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.win-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:999px;
+  border:1px solid var(--line);background:#f2f1ec08;
+  font:500 11.5px/1 var(--mono);letter-spacing:.08em;color:var(--mute);
+}
+.win-pill i{width:5px;height:5px;border-radius:1.5px;background:var(--accent)}
+
+/* Screen aperture rim (exact 1312×738 at 48,132) */
+.screen-rim{
+  position:absolute;left:48px;top:132px;width:1312px;height:738px;z-index:6;
+  border:1px solid var(--line-2);border-top:none;
+  border-radius:0 0 8px 8px;
+  box-shadow:0 26px 70px rgba(0,0,0,.62), inset 0 0 0 1px rgba(0,0,0,.65);
+  pointer-events:none;
+}
+
+/* Preview placeholder for Screen (hidden in ?cutout=1) */
+.preview-screen{
+  position:absolute;left:48px;top:132px;width:1312px;height:738px;z-index:2;
+  background:radial-gradient(60% 60% at 50% 42%,#17161a 0%,#0d0d10 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+}
+body.cutout .preview-screen{display:none}
+.preview-label{font:500 14px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.preview-dim{font:400 12px/1 var(--mono);letter-spacing:.08em;color:#857f7788}
+
+/* ── Right Side Cam Frame: exact cutout (1396,260 476×268) + Liquid Chrome & Ember bezel ── */
+.cam-bezel-wrap{
+  position:absolute;
+  left:1390px;top:254px;width:488px;height:280px;z-index:7;
+  border-radius:14px;pointer-events:none;
+}
+.cam-shadow{
+  position:absolute;inset:0;border-radius:14px;
+  box-shadow:0 24px 60px rgba(0,0,0,.72), 0 6px 18px rgba(0,0,0,.55);
+}
+.cam-bloom{
+  position:absolute;inset:-4px;border-radius:18px;padding:10px;
+  opacity:.52;
+  background:conic-gradient(from var(--angle),
+    transparent 0deg,
+    transparent 42deg,
+    rgba(242,241,236,.36) 62deg,
+    transparent 84deg,
+    transparent 212deg,
+    rgba(239,90,0,.60) 244deg,
+    rgba(255,158,84,.72) 256deg,
+    rgba(239,90,0,.44) 270deg,
+    transparent 304deg,
+    transparent 360deg
+  );
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  filter:blur(12px);
+  animation:orbit 9s linear infinite;
+}
+.cam-bezel{
+  position:absolute;inset:0;border-radius:14px;padding:6px;
+  background:conic-gradient(from var(--angle),
+    #18181c 0deg,
+    #25262c 26deg,
+    #6c6e78 48deg,
+    #e8e7e2 59deg,
+    #ffffff 63deg,
+    #cfd1d6 68deg,
+    #3d3f47 84deg,
+    #1b1b20 118deg,
+    #151519 178deg,
+    #3b180c 214deg,
+    #c94400 236deg,
+    #ff8a3d 250deg,
+    #fff0de 257deg,
+    #ff8a3d 264deg,
+    #b83d00 278deg,
+    #2f1418 304deg,
+    #18181c 342deg,
+    #18181c 360deg
+  );
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  animation:orbit 9s linear infinite;
+}
+.cam-outer-chamfer{
+  position:absolute;inset:0;border-radius:14px;
+  border:1px solid rgba(255,255,255,.15);
+}
+.cam-inner-groove{
+  position:absolute;inset:5px;border-radius:9px;
+  border:1.5px solid rgba(0,0,0,.85);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+}
+
+/* Preview placeholder for Side Cam (hidden in ?cutout=1) */
+.preview-cam{
+  position:absolute;left:1396px;top:260px;width:476px;height:268px;z-index:2;
+  background:radial-gradient(62% 62% at 50% 42%,#211d22 0%,#101014 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+}
+body.cutout .preview-cam{display:none}
+
+/* Subtle camera label above side cam (x=1396, y=224) */
+.cam-header{
+  position:absolute;left:1396px;top:222px;width:476px;z-index:6;
+  display:flex;align-items:center;justify-content:space-between;
+  font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);
+}
+.cam-header span:first-child{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
+.cam-header i{width:6px;height:6px;border-radius:1.5px;background:var(--accent)}
+
+/* ── Session Card below Side Cam (exact: x=1396, y=552, w=476, h=318) ── */
+.session-card{
+  position:absolute;left:1396px;top:552px;width:476px;height:318px;z-index:6;
+  border-radius:14px;
+  border:1px solid var(--line-2);
+  background:linear-gradient(180deg,rgba(18,18,21,.84) 0%,rgba(12,12,14,.92) 100%);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 22px 54px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.09);
+  padding:22px 24px 20px;
+  display:flex;flex-direction:column;justify-content:space-between;
+}
+.card-badges{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.badge-ep{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 11px;border-radius:7px;
+  background:#f2f1ec10;border:1px solid var(--line-2);
+  font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);
+}
+.badge-ep[hidden]{display:none}
+.badge-ep i{width:7px;height:7px;border-radius:2px;background:var(--accent)}
+.badge-tag{
+  display:inline-flex;align-items:center;
+  padding:6px 11px;border-radius:999px;
+  background:#ef5a0018;border:1px solid #ef5a0044;
+  font:500 11.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent-2);
+}
+
+.card-copy{margin:12px 0 0;flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.card-title{
+  margin:0;
+  font:400 34px/1.14 var(--pixel);letter-spacing:-.015em;color:var(--ink);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.card-sub{
+  margin:10px 0 0;
+  font:400 15px/1.45 var(--sans);color:var(--mute);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+
+.card-bottom{display:flex;flex-direction:column;gap:14px;padding-top:14px;border-top:1px solid var(--line)}
+.mini-matrix{display:grid;grid-template-columns:repeat(26,11px);grid-template-rows:repeat(3,11px);grid-auto-flow:column;gap:5px;justify-content:center}
+.mini-matrix i{width:11px;height:11px;border-radius:2.5px;background:#f2f1ec0d;transition:background .18s ease}
+.mini-matrix i.l0{background:#f2f1ec0d}
+.mini-matrix i.l1{background:#ef5a0042}
+.mini-matrix i.l2{background:#ef5a0085}
+.mini-matrix i.l3{background:#ef5a00cc}
+.mini-matrix i.l4{background:#ff8a3d;box-shadow:0 0 8px #ff8a3d66}
+
+.card-creator{
+  display:flex;align-items:center;justify-content:space-between;
+  font:500 13px/1 var(--mono);letter-spacing:.06em;color:var(--ink-2);
+}
+.card-creator .handle{color:var(--faint)}
+
+.sync-fade{transition:opacity .26s ease,filter .26s ease}
+.sync-fade.swapping{opacity:0;filter:blur(3px)}
+
+/* ── Bottom Minimal Bar ─────────────────────────────── */
+.footer{
+  position:absolute;left:48px;right:48px;bottom:34px;z-index:6;
+  padding-top:18px;border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.creator-links{display:flex;align-items:center;gap:12px;font:500 15px/1 var(--mono);color:var(--ink-2)}
+.creator-links .item{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:#f2f1ec07}
+.creator-links svg{width:16px;height:16px;fill:currentColor;color:var(--accent-2);flex-shrink:0}
+.creator-links svg.stroke{fill:none;stroke:currentColor;stroke-width:2}
+.creator-links .sep{color:var(--faint);font-size:14px}
+.studio-spec{font:500 13px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- Fluted-glass ember studio backdrop (punched cleanly in ?cutout=1) -->
+  <div class="backdrop" aria-hidden="true">
+    <div class="glass">
+      <div class="glow" id="glow"></div>
+      <div class="sweep" id="sweep"></div>
+      <div class="ribs" id="ribs"></div>
+      <div class="fade"></div>
+    </div>
+    <div class="vignette"></div>
+  </div>
+
+  <!-- Preview placeholders (only visible when NOT in ?cutout=1) -->
+  <div class="preview-screen" aria-hidden="true">
+    <span class="preview-label">SCREEN CAPTURE SLOT</span>
+    <span class="preview-dim">x=48, y=132 · 1312×738 (16:9)</span>
+  </div>
+  <div class="preview-cam" aria-hidden="true">
+    <span class="preview-label">SIDE CAM SLOT</span>
+    <span class="preview-dim">x=1396, y=260 · 476×268 (16:9)</span>
+  </div>
+
+  <!-- Top studio strip -->
+  <header class="top-strip">
+    <div class="brand-row">
+      <b id="brand-name">yashas</b>
+      <span class="divider"></span>
+      <span class="mode-label">studio split</span>
+    </div>
+    <div class="top-meta">
+      <i class="sq"></i>
+      <span id="top-date"></span>
+    </div>
+  </header>
+
+  <!-- Left Screen Window chrome bar (48,96 1312×36) + viewport rim (48,132 1312×738) -->
+  <div class="screen-chrome">
+    <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="win-title sync-fade" id="win-title"></div>
+    <div class="win-pill"><i></i><span>yash0.in</span></div>
+  </div>
+  <div class="screen-rim" aria-hidden="true"></div>
+
+  <!-- Right Side Cam header + Orbiting Liquid Chrome & Ember Bezel -->
+  <div class="cam-header">
+    <span><i></i>CAM · 01</span>
+    <span>16:9</span>
+  </div>
+  <div class="cam-bezel-wrap" aria-hidden="true">
+    <div class="cam-shadow"></div>
+    <div class="cam-bloom"></div>
+    <div class="cam-bezel"></div>
+    <div class="cam-outer-chamfer"></div>
+    <div class="cam-inner-groove"></div>
+  </div>
+
+  <!-- Frosted-glass Session Card below Side Cam (1396,552 476×318) -->
+  <aside class="session-card">
+    <div class="card-badges">
+      <span class="badge-ep" id="ep-badge"><i></i><span id="ep-text" class="sync-fade"></span></span>
+      <span class="badge-tag sync-fade" id="tag-text"></span>
+    </div>
+
+    <div class="card-copy">
+      <h1 class="card-title sync-fade" id="card-title"></h1>
+      <p class="card-sub sync-fade" id="card-sub"></p>
+    </div>
+
+    <div class="card-bottom">
+      <div class="mini-matrix" id="mini-matrix" aria-hidden="true"></div>
+      <div class="card-creator">
+        <span id="creator-name">yashas</span>
+        <span class="handle">@yvm204</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom minimal bar -->
+  <footer class="footer">
+    <div class="creator-links" id="creator-links"></div>
+    <div class="studio-spec">STUDIO · 1080P60</div>
+  </footer>
+
+  <!-- Subtle cinema film-grain overlay -->
+  <div class="grain" aria-hidden="true"></div>
+</div>
+
+<script>
+/* ════════════════ EDIT ME ════════════════ */
+const CONFIG = {
+  loopSeconds: 28,
+  name: 'yashas',
+  tag: 'DEVLOG',
+  ep: 'EPISODE 01',
+  title: 'building in public',
+  sub: "a closer look at what we're shipping next",
+  creator: [
+    { icon: 'web', label: 'yash0.in' },
+    { icon: 'x', label: '@yvm204' },
+    { icon: 'github', label: 'YashasVM' },
+  ],
+};
+/* ═════════════════════════════════════════ */
+
+const qs = new URLSearchParams(location.search);
+if (qs.get('cutout') === '1' && qs.get('preview') !== '1') {
+  document.body.classList.add('cutout');
+}
+
+const OVERRIDES = {
+  name: qs.has('name'),
+  tag: qs.has('tag'),
+  title: qs.has('title'),
+  sub: qs.has('sub'),
+  ep: qs.has('ep'),
+};
+
+function formatEpisode(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s || s.toLowerCase() === 'none') return '';
+  if (/^\d+$/.test(s)) return `EPISODE ${s.padStart(2, '0')}`;
+  return s;
+}
+
+if (OVERRIDES.name) CONFIG.name = qs.get('name');
+if (OVERRIDES.tag) CONFIG.tag = qs.get('tag');
+if (OVERRIDES.title) CONFIG.title = qs.get('title');
+if (OVERRIDES.sub) CONFIG.sub = qs.get('sub');
+if (OVERRIDES.ep) CONFIG.ep = formatEpisode(qs.get('ep'));
+
+const T = CONFIG.loopSeconds, TAU = Math.PI * 2;
+const $ = (id) => document.getElementById(id);
+
+/* ── auto-fit 1920×1080 stage ── */
+const stage = $('stage');
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${s.toFixed(5)})`;
+}
+addEventListener('resize', fit);
+fit();
+
+/* ── date stamp ── */
+{
+  const now = new Date();
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const dd = String(now.getDate()).padStart(2, '0');
+  $('top-date').textContent = `${now.getFullYear()} · ${months[now.getMonth()]} ${dd}`;
+}
+
+const ICONS = {
+  x: '<svg viewBox="0 0 24 24"><path d="M18.9 2.5h3.68l-8.04 9.2L24 21.5h-7.4l-5.8-7.58-6.62 7.58H.5l7.97-9.12L.1 2.5h7.59l5.24 6.93L18.9 2.5Zm-1.3 17.1h2.04L6.6 4.3H4.4L17.6 19.6Z"/></svg>',
+  github: '<svg viewBox="0 0 24 24"><path d="M12 .7a11.3 11.3 0 0 0-3.57 22.02c.57.1.78-.25.78-.55v-2.1c-3.17.69-3.84-1.34-3.84-1.34-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.67 1.25 3.32.96.1-.74.4-1.25.72-1.54-2.53-.29-5.2-1.27-5.2-5.65 0-1.25.45-2.27 1.18-3.07-.12-.29-.51-1.45.11-3.03 0 0 .96-.31 3.12 1.17a10.8 10.8 0 0 1 5.68 0c2.16-1.48 3.12-1.17 3.12-1.17.62 1.58.23 2.74.11 3.03.73.8 1.18 1.82 1.18 3.07 0 4.39-2.68 5.35-5.22 5.63.41.35.77 1.04.77 2.1v3.13c0 .3.21.66.79.55A11.3 11.3 0 0 0 12 .7Z"/></svg>',
+  web: '<svg class="stroke" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c2.6 2.6 3.8 5.6 3.8 9.2s-1.2 6.6-3.8 9.2c-2.6-2.6-3.8-5.6-3.8-9.2S9.4 5.4 12 2.8Z"/></svg>',
+};
+
+function swapText(el, nextText) {
+  if (el.textContent === nextText) return;
+  el.classList.add('swapping');
+  setTimeout(() => {
+    el.textContent = nextText;
+    el.classList.remove('swapping');
+  }, 190);
+}
+
+/* ── populate initial copy ── */
+$('brand-name').textContent = CONFIG.name;
+$('creator-name').textContent = CONFIG.name;
+$('tag-text').textContent = CONFIG.tag;
+$('win-title').textContent = CONFIG.title;
+$('card-title').textContent = CONFIG.title;
+$('card-sub').textContent = CONFIG.sub;
+
+if (CONFIG.ep) {
+  $('ep-text').textContent = CONFIG.ep;
+  $('ep-badge').hidden = false;
+} else {
+  $('ep-badge').hidden = true;
+}
+
+$('creator-links').innerHTML = CONFIG.creator
+  .map((c) => `<span class="item">${ICONS[c.icon] || ICONS.web}<span>${c.label}</span></span>`)
+  .join('<span class="sep">·</span>');
+
+/* ── live-sync from /api/recording (http/https only) ── */
+if (location.protocol === 'http:' || location.protocol === 'https:') {
+  let firstSync = true;
+  async function syncRecording() {
+    try {
+      const res = await fetch('/api/recording', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || typeof data !== 'object') return;
+
+      const setField = (el, val) => {
+        if (firstSync) el.textContent = val;
+        else swapText(el, val);
+      };
+
+      if (!OVERRIDES.title && typeof data.title === 'string' && data.title.trim()) {
+        const nextTitle = data.title.trim();
+        setField($('win-title'), nextTitle);
+        setField($('card-title'), nextTitle);
+      }
+      if (!OVERRIDES.sub && typeof data.subtitle === 'string') {
+        setField($('card-sub'), data.subtitle.trim());
+      }
+      if (!OVERRIDES.tag && typeof data.tag === 'string' && data.tag.trim()) {
+        setField($('tag-text'), data.tag.trim());
+      }
+      if (!OVERRIDES.ep && data.episode !== undefined) {
+        const ep = formatEpisode(data.episode);
+        if (ep) {
+          $('ep-badge').hidden = false;
+          setField($('ep-text'), ep);
+        } else {
+          $('ep-badge').hidden = true;
+        }
+      }
+      firstSync = false;
+    } catch {}
+  }
+  syncRecording();
+  setInterval(syncRecording, 2500);
+}
+
+/* ── seeded rng & mini ember dot-matrix ── */
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrap = (v, m) => ((v % m) + m) % m;
+
+const MCOLS = 26, MROWS = 3, mcells = [];
+{
+  const r = rng(307), wrapEl = $('mini-matrix');
+  for (let c = 0; c < MCOLS; c++) {
+    for (let w = 0; w < MROWS; w++) {
+      const el = document.createElement('i');
+      const v = r();
+      mcells.push({
+        el, c, w,
+        base: v < 0.58 ? 0 : v < 0.85 ? 1 : 2,
+        ph: r(),
+        lvl: -1,
+      });
+      wrapEl.appendChild(el);
+    }
+  }
+}
+
+/* ── ambient animation loop ── */
+const glow = $('glow'), sweep = $('sweep'), ribs = $('ribs');
+
+function renderAt(time) {
+  const t = wrap(time / 2.3, T), p = t / T;
+
+  glow.style.transform = `translate3d(${(2.4 * Math.sin(TAU * p)).toFixed(3)}%,${(-1.0 + 1.1 * Math.cos(TAU * p)).toFixed(3)}%,0) scale(${(1.03 + 0.02 * Math.sin(TAU * 2 * p)).toFixed(4)})`;
+  glow.style.opacity = (0.68 + 0.07 * Math.sin(TAU * 2 * p)).toFixed(3);
+  ribs.style.transform = `translateX(${((p * 40 * 4) % 40).toFixed(2)}px)`;
+
+  const q = wrap(p * 1.5, 1);
+  sweep.style.transform = `translateX(${(-600 + q * 3120).toFixed(1)}px)`;
+  sweep.style.opacity = (0.42 * Math.sin(Math.PI * q)).toFixed(3);
+
+  // gentle travelling ember wave across session card dot-matrix
+  const mp = wrap(time / 10, 1);
+  const P = MCOLS + 12, pos = mp * P;
+  for (const m of mcells) {
+    const dist = wrap(m.c + m.w * 0.6 - pos + P / 2, P) - P / 2;
+    const wave = Math.exp(-(dist * dist) / 10);
+    const lvl = clamp(Math.round(m.base * 0.65 + wave * 3.1), 0, 4);
+    if (lvl !== m.lvl) { m.el.className = 'l' + lvl; m.lvl = lvl; }
+  }
+}
+
+Promise.all(['400 34px "Geist Pixel"', '400 13px "Geist Mono"', '400 15px Geist'].map((f) => document.fonts.load(f)))
+  .then(() => document.fonts.ready)
+  .then(() => {
+    renderAt(0);
+    const t0 = performance.now();
+    const tick = (now) => { renderAt((now - t0) / 1000); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>video intro — yashas</title>
+<!--
+  Recording Intro — 1920×1080 OBS Browser Source title card
+  Aesthetic: Apple Keynote × Teenage Engineering × yash0.in obsidian & fluted-glass ember.
+
+  • Set OBS Browser Source to 1920×1080 with "Refresh browser when scene becomes active" enabled.
+  • Live-syncs title, subtitle, tag, and episode from /api/recording every 2s over http(s).
+  • URL overrides (take priority over /api/recording):
+      ?title=building%20in%20public
+      ?sub=a%20closer%20look%20at%20what%20we're%20shipping%20next
+      ?tag=DEVLOG
+      ?ep=01          (or ?ep=CHAPTER%2002, or ?ep=none to hide)
+      ?name=yashas
+-->
+<style>
+@font-face{font-family:"Geist Pixel";src:url("../assets/fonts/GeistPixel.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:Geist;src:url("../assets/fonts/Geist.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Geist Mono";src:url("../assets/fonts/GeistMono.woff2") format("woff2");font-weight:100 900;font-display:block}
+
+:root{
+  --bg:#09090b;
+  --surface:#0e0e11;
+  --ink:#f5f4ef;
+  --ink-2:#dad6ce;
+  --mute:#b8b3aa;
+  --faint:#7d7870;
+  --hairline:rgba(245,244,239,.095);
+  --hairline-2:rgba(245,244,239,.18);
+  --accent:#ef5a00;
+  --accent-2:#ff8a3d;
+  --accent-soft:rgba(239,90,0,.18);
+  --sans:Geist,ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,monospace;
+  --pixel:"Geist Pixel","Geist Mono",ui-monospace,monospace;
+}
+
+*{box-sizing:border-box}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;
+  background:var(--bg);color:var(--ink);
+  font-family:var(--sans);-webkit-font-smoothing:antialiased;
+  text-rendering:geometricPrecision;
+}
+
+#stage{
+  position:absolute;left:50%;top:50%;
+  width:1920px;height:1080px;overflow:hidden;
+  background:var(--bg);transform-origin:center;
+}
+
+/* ── atmospheric fluted-glass ember canopy ─────────────── */
+.canopy{position:absolute;inset:0 0 auto;height:780px;overflow:hidden;pointer-events:none}
+.glow{
+  position:absolute;inset:-14%;
+  background:
+    radial-gradient(44% 58% at 50% -4%,#ff8a3d 0%,transparent 68%),
+    radial-gradient(38% 52% at 16% 8%,#ef5a00 0%,transparent 70%),
+    radial-gradient(40% 52% at 84% 12%,#c93728 0%,transparent 70%),
+    radial-gradient(46% 48% at 62% 28%,#4e1b3b 0%,transparent 74%),
+    linear-gradient(180deg,#6e2509 0%,#331628 46%,var(--bg) 86%);
+  opacity:.82;will-change:transform,opacity;
+}
+.sweep{
+  position:absolute;top:-12%;left:0;width:580px;height:94%;
+  background:radial-gradient(50% 60% at 50% 20%,rgba(255,186,132,.82) 0%,rgba(255,138,61,.34) 42%,transparent 72%);
+  mix-blend-mode:screen;will-change:transform,opacity;
+}
+.flutes{
+  position:absolute;inset:0 -40px;will-change:transform;
+  background:repeating-linear-gradient(90deg,
+    rgba(0,0,0,.44) 0px,
+    rgba(0,0,0,.10) 7px,
+    rgba(255,255,255,.07) 17px,
+    rgba(255,255,255,.13) 22px,
+    rgba(0,0,0,.08) 31px,
+    rgba(0,0,0,.48) 40px
+  );
+}
+.canopy-fade{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,
+    rgba(9,9,11,.10) 0%,
+    rgba(9,9,11,.36) 28%,
+    rgba(9,9,11,.84) 58%,
+    var(--bg) 82%
+  );
+}
+.vignette{
+  position:absolute;inset:0;z-index:10;pointer-events:none;
+  background:radial-gradient(125% 95% at 50% 42%,transparent 52%,rgba(0,0,0,.72) 100%);
+}
+.grain{
+  position:absolute;inset:0;z-index:11;pointer-events:none;
+  opacity:.03;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:220px 220px;
+}
+
+/* ── architectural 48px studio frame & precision ticks ─── */
+.studio-frame{
+  position:absolute;inset:48px;z-index:3;pointer-events:none;
+  border:1px solid var(--hairline);
+}
+.studio-frame::before{
+  content:"";position:absolute;inset:0;
+  background:
+    linear-gradient(90deg,rgba(245,244,239,.03) 1px,transparent 1px) 72px 0 / 1680px 100% no-repeat;
+}
+.xhair{
+  position:absolute;width:17px;height:17px;pointer-events:none;z-index:6;
+}
+.xhair::before,.xhair::after{
+  content:"";position:absolute;background:rgba(245,244,239,.48);
+}
+.xhair::before{left:8px;top:0;width:1px;height:17px}
+.xhair::after{top:8px;left:0;width:17px;height:1px}
+.xhair.tl{top:40px;left:40px}
+.xhair.tr{top:40px;right:40px}
+.xhair.bl{bottom:40px;left:40px}
+.xhair.br{bottom:40px;right:40px}
+
+/* subtle ember corner accent dots on the crosshairs */
+.xhair i{
+  position:absolute;left:7px;top:7px;width:3px;height:3px;
+  background:var(--accent-2);border-radius:1px;
+  box-shadow:0 0 8px rgba(255,138,61,.75);
+}
+
+/* ── top studio rail (inside 48px frame) ───────────────── */
+.top-rail{
+  position:absolute;top:48px;left:48px;right:48px;height:80px;z-index:5;
+  padding:0 72px;
+  border-bottom:1px solid var(--hairline);
+  background:linear-gradient(180deg,rgba(9,9,11,.42) 0%,rgba(9,9,11,.18) 100%);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.brand{display:flex;align-items:baseline;gap:14px}
+.brand b{
+  font:400 34px/1 var(--pixel);letter-spacing:-.02em;color:var(--ink);
+}
+.brand .slash{
+  font:400 18px/1 var(--mono);color:var(--faint);opacity:.65;
+}
+.brand .studio-lbl{
+  font:500 13px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--mute);
+}
+
+.top-right{display:flex;align-items:center;gap:16px}
+.spec-strip{
+  display:inline-flex;align-items:center;gap:12px;
+  padding:9px 15px;border-radius:8px;
+  border:1px solid var(--hairline);background:rgba(9,9,11,.46);
+  font:500 12.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--mute);
+}
+.spec-strip .sep{color:var(--faint);opacity:.55}
+.spec-strip .date{color:var(--ink-2)}
+
+.tag-pill{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:9px 16px;border-radius:8px;
+  border:1px solid rgba(255,138,61,.34);
+  background:linear-gradient(180deg,rgba(239,90,0,.16) 0%,rgba(239,90,0,.07) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,180,128,.16),0 0 24px rgba(239,90,0,.12);
+  font:500 13.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink);
+}
+.sq{
+  width:8px;height:8px;border-radius:2px;flex-shrink:0;
+  background:var(--accent-2);
+  box-shadow:0 0 0 3px rgba(239,90,0,.28),0 0 12px rgba(255,138,61,.65);
+}
+
+/* ── hero centerpiece ──────────────────────────────────── */
+.hero{
+  position:absolute;left:120px;right:120px;top:214px;z-index:4;
+  display:flex;flex-direction:column;align-items:flex-start;
+}
+.ep-badge{
+  display:inline-flex;align-items:center;gap:11px;
+  padding:9px 15px;border-radius:8px;
+  border:1px solid var(--hairline-2);
+  background:rgba(245,244,239,.045);
+  color:var(--ink-2);
+  font:500 14px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;
+  margin-bottom:28px;
+  transition:opacity .26s ease;
+}
+.ep-badge[hidden]{display:none}
+.ep-badge .sq{width:8px;height:8px;border-radius:2px}
+
+.title-wrap{width:100%;max-width:1620px}
+.title-wrap h1{
+  margin:0;
+  font:400 136px/1.05 var(--pixel);
+  letter-spacing:-.022em;
+  color:var(--ink);
+  text-wrap:balance;
+  transition:font-size .25s ease;
+  text-shadow:0 1px 0 rgba(255,220,190,.18),0 18px 48px rgba(0,0,0,.55);
+}
+.title-wrap .title-text{
+  background:linear-gradient(180deg,#ffffff 0%,#f5f4ef 62%,#e2dad0 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.title-wrap .cursor{
+  display:inline-block;width:.36em;height:.68em;margin-left:.10em;
+  background:linear-gradient(180deg,#ff9a52 0%,#ef5a00 100%);
+  vertical-align:-.03em;border-radius:2px;
+  box-shadow:0 0 32px rgba(239,90,0,.78),0 0 8px rgba(255,160,96,.55);
+}
+
+.subtitle{
+  margin:26px 0 0;max-width:1080px;
+  font:400 30px/1.44 var(--sans);letter-spacing:-.015em;
+  color:var(--mute);
+}
+
+.sync-fade{transition:opacity .24s ease,filter .24s ease}
+.sync-fade.swapping{opacity:0;filter:blur(3px)}
+
+/* machined Liquid Chrome & Ember hairline divider */
+.chrome-divider{
+  position:relative;width:100%;height:1.5px;margin-top:44px;
+  transform-origin:left center;
+  background:linear-gradient(90deg,
+    rgba(245,244,239,.12) 0%,
+    #686c78 10%,
+    #e5e4df 22%,
+    #ffffff 27%,
+    #888c98 34%,
+    #2b2d34 48%,
+    #b63c00 62%,
+    #ff8a3d 71%,
+    #fff1e0 74.5%,
+    #ef5a00 79%,
+    #4c2214 89%,
+    rgba(245,244,239,.10) 100%
+  );
+  box-shadow:0 0 18px rgba(239,90,0,.28),0 1px 0 rgba(0,0,0,.85);
+}
+.chrome-divider::after{
+  content:"";position:absolute;inset:-2px 0;
+  background:linear-gradient(90deg,
+    transparent 0%,transparent 20%,
+    rgba(255,255,255,.32) 27%,transparent 34%,
+    transparent 67%,rgba(255,138,61,.52) 74.5%,transparent 82%,transparent 100%
+  );
+  filter:blur(4px);opacity:.9;
+}
+
+/* ── crisp square GitHub activity strip ────────────────── */
+.activity-bar{
+  position:absolute;left:120px;right:120px;bottom:144px;z-index:4;
+  padding:20px 26px;border-radius:12px;
+  border:1px solid var(--hairline);
+  background:linear-gradient(180deg,rgba(16,16,19,.76) 0%,rgba(11,11,14,.86) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 46px rgba(0,0,0,.48);
+  display:flex;align-items:center;justify-content:space-between;gap:32px;
+}
+
+/* EXACT 42 × 4 square tiles: 14px × 14px, 6px gap (never 1fr!) */
+.graph{
+  display:grid;
+  grid-template-columns:repeat(42,14px);
+  grid-template-rows:repeat(4,14px);
+  grid-auto-flow:column;
+  gap:6px;
+  flex-shrink:0;
+}
+.graph i{
+  display:block;width:14px;height:14px;border-radius:3.5px;
+  background:rgba(245,244,239,.055);
+  transition:background .22s ease,box-shadow .22s ease;
+}
+.graph i.l0,.leg-sq.l0{background:rgba(245,244,239,.055)}
+.graph i.l1,.leg-sq.l1{background:rgba(239,90,0,.28)}
+.graph i.l2,.leg-sq.l2{background:rgba(239,90,0,.55)}
+.graph i.l3,.leg-sq.l3{background:rgba(239,90,0,.84)}
+.graph i.l4,.leg-sq.l4{background:#ff8a3d;box-shadow:0 0 11px rgba(255,138,61,.55)}
+
+.activity-meta{
+  display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;
+  gap:18px;padding-left:28px;border-left:1px solid var(--hairline);
+  min-width:250px;
+}
+.activity-title{
+  display:flex;align-items:center;gap:9px;
+  font:500 12.5px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;
+  color:var(--ink-2);
+}
+.activity-title .dot{
+  width:6px;height:6px;border-radius:1.5px;background:var(--accent-2);
+}
+.activity-legend{
+  display:flex;align-items:center;gap:6px;
+  font:500 11.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;
+  color:var(--faint);
+}
+.activity-legend .leg-sq{
+  display:inline-block;width:11px;height:11px;border-radius:2.5px;
+}
+
+/* ── minimal footer rail (inside 48px frame) ───────────── */
+.footer-rail{
+  position:absolute;bottom:48px;left:48px;right:48px;height:68px;z-index:5;
+  padding:0 72px;
+  border-top:1px solid var(--hairline);
+  background:rgba(9,9,11,.56);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.creator-links{
+  display:flex;align-items:center;gap:14px;
+  font:500 15px/1 var(--mono);letter-spacing:.02em;color:var(--ink-2);
+}
+.creator-links .item{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:7px 12px;border-radius:7px;
+  border:1px solid var(--hairline);background:rgba(245,244,239,.03);
+}
+.creator-links svg{width:16px;height:16px;fill:currentColor;color:var(--accent-2);flex-shrink:0}
+.creator-links svg.stroke{fill:none;stroke:currentColor;stroke-width:2}
+.creator-links .sep{color:var(--faint);opacity:.55}
+
+.studio-mark{
+  font:500 12.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;
+  color:var(--faint);
+}
+
+/* ── staggered entrance choreography ───────────────────── */
+@keyframes rise{
+  from{opacity:0;transform:translateY(20px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes titleIn{
+  from{opacity:0;transform:translateY(26px);filter:blur(4px)}
+  to{opacity:1;transform:translateY(0);filter:blur(0)}
+}
+@keyframes drawLine{
+  from{opacity:0;transform:scaleX(0)}
+  to{opacity:1;transform:scaleX(1)}
+}
+@keyframes fadeIn{
+  from{opacity:0}
+  to{opacity:1}
+}
+.anim-rail{animation:fadeIn .6s ease .04s both}
+.anim-ep{animation:rise .62s cubic-bezier(.16,1,.3,1) .14s both}
+.anim-title{animation:titleIn .76s cubic-bezier(.16,1,.3,1) .24s both}
+.anim-sub{animation:rise .68s cubic-bezier(.16,1,.3,1) .38s both}
+.anim-divider{animation:drawLine .95s cubic-bezier(.16,1,.3,1) .48s both}
+.anim-activity{animation:rise .72s cubic-bezier(.16,1,.3,1) .58s both}
+.anim-footer{animation:fadeIn .7s ease .70s both}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="canopy" aria-hidden="true">
+    <div class="glow" id="glow"></div>
+    <div class="sweep" id="sweep"></div>
+    <div class="flutes" id="flutes"></div>
+    <div class="canopy-fade"></div>
+  </div>
+
+  <!-- 48px architectural frame & corner registration crosshairs -->
+  <div class="studio-frame" aria-hidden="true"></div>
+  <span class="xhair tl" aria-hidden="true"><i></i></span>
+  <span class="xhair tr" aria-hidden="true"><i></i></span>
+  <span class="xhair bl" aria-hidden="true"><i></i></span>
+  <span class="xhair br" aria-hidden="true"><i></i></span>
+
+  <header class="top-rail anim-rail">
+    <div class="brand">
+      <b id="brand-name"></b>
+      <span class="slash">/</span>
+      <span class="studio-lbl">studio</span>
+    </div>
+    <div class="top-right">
+      <div class="spec-strip">
+        <span>1080P · 60FPS</span>
+        <span class="sep">/</span>
+        <span class="date" id="studio-date"></span>
+      </div>
+      <div class="tag-pill"><i class="sq"></i><span id="tag-text" class="sync-fade"></span></div>
+    </div>
+  </header>
+
+  <main class="hero">
+    <div class="ep-badge anim-ep" id="ep-badge"><i class="sq"></i><span id="ep-text" class="sync-fade"></span></div>
+    <div class="title-wrap anim-title">
+      <h1 id="title-h1"><span id="title" class="title-text sync-fade"></span><span class="cursor" id="cursor"></span></h1>
+    </div>
+    <p class="subtitle anim-sub sync-fade" id="subtitle"></p>
+    <div class="chrome-divider anim-divider" aria-hidden="true"></div>
+  </main>
+
+  <section class="activity-bar anim-activity" aria-hidden="true">
+    <div class="graph" id="graph"></div>
+    <div class="activity-meta">
+      <div class="activity-title"><i class="dot"></i><span>build log · activity</span></div>
+      <div class="activity-legend">
+        <span>less</span>
+        <i class="leg-sq l0"></i>
+        <i class="leg-sq l1"></i>
+        <i class="leg-sq l2"></i>
+        <i class="leg-sq l3"></i>
+        <i class="leg-sq l4"></i>
+        <span>more</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer-rail anim-footer">
+    <div class="creator-links" id="creator-links"></div>
+    <div class="studio-mark" id="studio-mark"></div>
+  </footer>
+
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+</div>
+
+<script>
+/* ════════════════ EDIT ME ════════════════ */
+const CONFIG = {
+  loopSeconds: 28,
+  name: 'yashas',
+  tag: 'DEVLOG',
+  ep: 'EPISODE 01',
+  title: 'building in public',
+  sub: "a closer look at what we're shipping next",
+  studioMark: 'yashas · studio edition',
+  creator: [
+    { icon: 'web', label: 'yash0.in' },
+    { icon: 'x', label: '@yvm204' },
+    { icon: 'github', label: 'YashasVM' },
+  ],
+};
+/* ═════════════════════════════════════════ */
+
+const qs = new URLSearchParams(location.search);
+const OVERRIDES = {
+  name: qs.has('name'),
+  tag: qs.has('tag'),
+  title: qs.has('title'),
+  sub: qs.has('sub'),
+  ep: qs.has('ep'),
+};
+
+function formatEpisode(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s || s.toLowerCase() === 'none') return '';
+  if (/^\d+$/.test(s)) return `EPISODE ${s.padStart(2, '0')}`;
+  return s;
+}
+
+if (OVERRIDES.name) CONFIG.name = qs.get('name');
+if (OVERRIDES.tag) CONFIG.tag = qs.get('tag');
+if (OVERRIDES.title) CONFIG.title = qs.get('title');
+if (OVERRIDES.sub) CONFIG.sub = qs.get('sub');
+if (OVERRIDES.ep) CONFIG.ep = formatEpisode(qs.get('ep'));
+
+const T = CONFIG.loopSeconds, TAU = Math.PI * 2;
+const $ = (id) => document.getElementById(id);
+
+/* ── auto-fit 1920×1080 stage ── */
+const stage = $('stage');
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${s.toFixed(5)})`;
+}
+addEventListener('resize', fit);
+fit();
+
+/* ── live studio date (YYYY · MMM DD) ── */
+{
+  const now = new Date();
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const dd = String(now.getDate()).padStart(2, '0');
+  $('studio-date').textContent = `${now.getFullYear()} · ${months[now.getMonth()]} ${dd}`;
+}
+
+const ICONS = {
+  x: '<svg viewBox="0 0 24 24"><path d="M18.9 2.5h3.68l-8.04 9.2L24 21.5h-7.4l-5.8-7.58-6.62 7.58H.5l7.97-9.12L.1 2.5h7.59l5.24 6.93L18.9 2.5Zm-1.3 17.1h2.04L6.6 4.3H4.4L17.6 19.6Z"/></svg>',
+  github: '<svg viewBox="0 0 24 24"><path d="M12 .7a11.3 11.3 0 0 0-3.57 22.02c.57.1.78-.25.78-.55v-2.1c-3.17.69-3.84-1.34-3.84-1.34-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.67 1.25 3.32.96.1-.74.4-1.25.72-1.54-2.53-.29-5.2-1.27-5.2-5.65 0-1.25.45-2.27 1.18-3.07-.12-.29-.51-1.45.11-3.03 0 0 .96-.31 3.12 1.17a10.8 10.8 0 0 1 5.68 0c2.16-1.48 3.12-1.17 3.12-1.17.62 1.58.23 2.74.11 3.03.73.8 1.18 1.82 1.18 3.07 0 4.39-2.68 5.35-5.22 5.63.41.35.77 1.04.77 2.1v3.13c0 .3.21.66.79.55A11.3 11.3 0 0 0 12 .7Z"/></svg>',
+  web: '<svg class="stroke" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c2.6 2.6 3.8 5.6 3.8 9.2s-1.2 6.6-3.8 9.2c-2.6-2.6-3.8-5.6-3.8-9.2S9.4 5.4 12 2.8Z"/></svg>',
+};
+
+function applyTitleScale(text) {
+  const h1 = $('title-h1');
+  const len = text.length;
+  if (len > 48) h1.style.fontSize = '88px';
+  else if (len > 34) h1.style.fontSize = '106px';
+  else if (len > 22) h1.style.fontSize = '122px';
+  else h1.style.fontSize = '136px';
+}
+
+function swapText(el, nextText, afterSet) {
+  if (el.textContent === nextText) return;
+  el.classList.add('swapping');
+  setTimeout(() => {
+    el.textContent = nextText;
+    if (afterSet) afterSet();
+    el.classList.remove('swapping');
+  }, 190);
+}
+
+/* ── populate initial copy ── */
+$('brand-name').textContent = CONFIG.name;
+$('tag-text').textContent = CONFIG.tag;
+$('title').textContent = CONFIG.title;
+$('subtitle').textContent = CONFIG.sub;
+$('studio-mark').textContent = CONFIG.studioMark;
+applyTitleScale(CONFIG.title);
+
+if (CONFIG.ep) {
+  $('ep-text').textContent = CONFIG.ep;
+  $('ep-badge').hidden = false;
+} else {
+  $('ep-badge').hidden = true;
+}
+
+$('creator-links').innerHTML = CONFIG.creator
+  .map((c) => `<span class="item">${ICONS[c.icon] || ICONS.web}<span>${c.label}</span></span>`)
+  .join('<span class="sep">·</span>');
+
+/* ── live-sync from /api/recording every 2s (http/https only) ── */
+if (location.protocol === 'http:' || location.protocol === 'https:') {
+  let firstSync = true;
+  async function syncRecording() {
+    try {
+      const res = await fetch('/api/recording', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || typeof data !== 'object') return;
+
+      const setField = (el, val, cb) => {
+        if (firstSync) {
+          el.textContent = val;
+          if (cb) cb();
+        } else {
+          swapText(el, val, cb);
+        }
+      };
+
+      if (!OVERRIDES.title && typeof data.title === 'string' && data.title.trim()) {
+        const nextTitle = data.title.trim();
+        setField($('title'), nextTitle, () => applyTitleScale(nextTitle));
+      }
+      if (!OVERRIDES.sub && typeof data.subtitle === 'string') {
+        setField($('subtitle'), data.subtitle.trim());
+      }
+      if (!OVERRIDES.tag && typeof data.tag === 'string' && data.tag.trim()) {
+        setField($('tag-text'), data.tag.trim());
+      }
+      if (!OVERRIDES.ep && data.episode !== undefined) {
+        const ep = formatEpisode(data.episode);
+        if (ep) {
+          $('ep-badge').hidden = false;
+          setField($('ep-text'), ep);
+        } else {
+          $('ep-badge').hidden = true;
+        }
+      }
+      firstSync = false;
+    } catch {}
+  }
+  syncRecording();
+  setInterval(syncRecording, 2000);
+}
+
+/* ── seeded rng & math helpers ── */
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrap = (v, m) => ((v % m) + m) % m;
+
+/* ── exact 42×4 square GitHub contribution dot-matrix ── */
+const COLS = 42, ROWS = 4, cells = [];
+{
+  const r = rng(108), g = $('graph');
+  for (let c = 0; c < COLS; c++) {
+    for (let w = 0; w < ROWS; w++) {
+      const el = document.createElement('i');
+      const v = r();
+      cells.push({
+        el, c, w,
+        base: v < 0.56 ? 0 : v < 0.82 ? 1 : v < 0.94 ? 2 : 3,
+        k: 1 + Math.floor(r() * 2),
+        ph: r(),
+        lvl: -1,
+      });
+      g.appendChild(el);
+    }
+  }
+}
+
+/* ── smooth ambient animation loop ── */
+const glow = $('glow'), sweep = $('sweep'), flutes = $('flutes'), cursor = $('cursor');
+
+function renderAt(time) {
+  const t = wrap(time / 2.2, T), p = t / T;
+  const graphP = wrap(time, T) / T;
+
+  // fluted-glass ember light drift
+  glow.style.transform = `translate3d(${(2.4 * Math.sin(TAU * p)).toFixed(3)}%,${(-1.0 + 1.0 * Math.cos(TAU * p)).toFixed(3)}%,0) scale(${(1.03 + 0.022 * Math.sin(TAU * 2 * p)).toFixed(4)})`;
+  glow.style.opacity = (0.78 + 0.07 * Math.sin(TAU * 2 * p)).toFixed(3);
+  flutes.style.transform = `translateX(${((p * 40 * 4) % 40).toFixed(2)}px)`;
+
+  // slow luminous canopy sweep
+  const q = wrap(p * 1.4, 1);
+  sweep.style.transform = `translateX(${(-620 + q * 3160).toFixed(1)}px)`;
+  sweep.style.opacity = (0.44 * Math.sin(Math.PI * q)).toFixed(3);
+
+  // crisp ember block cursor blink
+  cursor.style.opacity = wrap(time, 1.15) < 0.62 ? 1 : 0;
+
+  // calm diagonal ember wave across exact 14×14 square tiles
+  const P = COLS + 20, pos = graphP * P * 1.35;
+  for (const c of cells) {
+    const dist = wrap(c.c + c.w * 0.85 - pos + P / 2, P) - P / 2;
+    const wave = Math.exp(-(dist * dist) / 18);
+    const tw = Math.sin(TAU * (c.k * 1.5 * graphP + c.ph)) > 0.96 ? 1 : 0;
+    const lvl = clamp(Math.round(c.base * 0.65 + wave * 3.2 + tw), 0, 4);
+    if (lvl !== c.lvl) { c.el.className = 'l' + lvl; c.lvl = lvl; }
+  }
+}
+
+Promise.all(['400 136px "Geist Pixel"', '400 15px "Geist Mono"', '400 30px Geist'].map((f) => document.fonts.load(f)))
+  .then(() => document.fonts.ready)
+  .then(() => {
+    renderAt(0);
+    const t0 = performance.now();
+    const tick = (now) => { renderAt((now - t0) / 1000); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+</script>
+</body>
+</html>

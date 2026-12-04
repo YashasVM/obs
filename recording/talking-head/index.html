@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>talking head · studio overlay</title>
+<!--
+  Talking Head Studio Overlay (1920×1080) — clean cinematic framing for yash0.in.
+
+  • Add as an OBS Browser Source (1920×1080) directly ABOVE your fullscreen camera source.
+  • Live-syncs bottom-left speaker pill topic with /api/recording every 2s (falls back to ?topic= or @yvm204).
+  • URL overrides:
+      ?cutout=1            Transparent center for layering above camera (default)
+      ?preview=1           Dark studio backdrop for previewing in a normal browser
+      ?framed=1            Fluted-glass studio matte border around a 1760×990 16:9 cutout (x=80, y=45)
+      ?name=yashas         Speaker name in bottom-left pill (default: yashas)
+      ?handle=@yvm204      Secondary handle fallback in bottom-left pill (default: @yvm204)
+      ?topic=deep%20dive   Fallback topic label when /api/recording has no active topic
+      ?hud=1               Show subtle top-left REC studio dot (OFF by default)
+      ?tag=0               Hide bottom-left speaker/topic pill
+      ?watermark=0         Hide top-right yash0.in studio mark
+-->
+<style>
+@font-face{font-family:"Geist Pixel";src:url("../assets/fonts/GeistPixel.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:Geist;src:url("../assets/fonts/Geist.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:"Geist Mono";src:url("../assets/fonts/GeistMono.woff2") format("woff2");font-weight:100 900}
+
+:root{
+  --bg:#0b0b0c;
+  --ink:#f2f1ec;
+  --ink-2:#d6d3cc;
+  --mute:#b3aea6;
+  --faint:#857f77;
+  --line:rgba(242,241,236,.11);
+  --line-2:rgba(242,241,236,.18);
+  --accent:#ef5a00;
+  --accent-2:#ff8a3d;
+  --accent-hot:#fff0de;
+  --sans:Geist,ui-sans-serif,system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,monospace;
+  --pixel:"Geist Pixel","Geist Mono",ui-monospace,monospace;
+}
+
+*{box-sizing:border-box}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;
+  background:transparent;color:var(--ink);
+  font-family:var(--sans);-webkit-font-smoothing:antialiased;
+}
+body.preview{
+  background:radial-gradient(62% 58% at 50% 42%, #1a171b 0%, #0d0c0f 54%, #070708 100%);
+}
+
+#stage{
+  position:absolute;left:50%;top:50%;
+  width:1920px;height:1080px;
+  overflow:hidden;background:transparent;
+  transform-origin:center;
+  pointer-events:none;
+}
+
+/* ── Preview studio backdrop (only when ?preview=1) ── */
+.preview-backdrop{
+  display:none;
+  position:absolute;inset:0;z-index:0;
+  background:radial-gradient(48% 58% at 50% 44%, #241f25 0%, #131216 50%, #0b0b0c 100%);
+}
+.preview-backdrop::after{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(28% 36% at 50% 20%, rgba(239,90,0,.10) 0%, transparent 72%),
+    linear-gradient(180deg, transparent 64%, rgba(0,0,0,.36) 100%);
+}
+body.preview .preview-backdrop{display:block}
+
+/* ── Framed mode: fluted-glass studio matte border around 1760×990 cutout (x=80, y=45) ── */
+.studio-border{
+  display:none;
+  position:absolute;inset:0;z-index:1;
+  background:var(--bg);overflow:hidden;
+  clip-path:polygon(
+    evenodd,
+    0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0,
+    80px 45px, 1840px 45px, 1840px 1035px, 80px 1035px, 80px 45px
+  );
+}
+body.framed .studio-border{display:block}
+
+.studio-border .glass{position:absolute;inset:0;overflow:hidden}
+.studio-border .glow{
+  position:absolute;inset:-14%;
+  background:
+    radial-gradient(44% 58% at 50% 0%, #ff8a3d 0%, transparent 68%),
+    radial-gradient(38% 52% at 12% 16%, #ef5a00 0%, transparent 72%),
+    radial-gradient(38% 52% at 88% 18%, #d2402e 0%, transparent 70%),
+    radial-gradient(36% 44% at 50% 100%, #6b250b 0%, transparent 70%),
+    linear-gradient(180deg, #61220a 0%, #1c1016 48%, var(--bg) 90%);
+  opacity:.70;will-change:transform,opacity;
+}
+.studio-border .sweep{
+  position:absolute;top:-10%;left:0;width:540px;height:120%;
+  background:radial-gradient(50% 55% at 50% 25%, #ffb37acc 0%, #ff8a3d4d 42%, transparent 72%);
+  mix-blend-mode:screen;will-change:transform,opacity;
+}
+.studio-border .ribs{
+  position:absolute;inset:0 -40px;will-change:transform;
+  background:repeating-linear-gradient(90deg,
+    #00000059 0, #00000014 7px,
+    #ffffff10 17px, #ffffff1c 22px,
+    #00000010 31px, #00000066 40px
+  );
+}
+.studio-border .fade{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg, #0b0b0c1a 0%, #0b0b0c66 44%, #0b0b0ce0 82%, var(--bg) 100%);
+}
+
+/* Framed aperture rim (exact 1760×990 at 80,45) */
+.framed-aperture{
+  display:none;
+  position:absolute;left:80px;top:45px;width:1760px;height:990px;z-index:3;
+  box-shadow:
+    0 28px 80px rgba(0,0,0,.62),
+    inset 0 0 0 1px rgba(0,0,0,.55);
+}
+body.framed .framed-aperture{display:block}
+
+/* ── Ultra-subtle anamorphic perimeter vignette (center stays 100% clear & bright) ── */
+.vignette{
+  position:absolute;inset:0;z-index:2;
+  background:
+    radial-gradient(118% 104% at 50% 48%, transparent 68%, rgba(8,8,10,.30) 90%, rgba(5,5,7,.58) 100%),
+    linear-gradient(180deg, rgba(8,8,10,.16) 0%, transparent 9%, transparent 86%, rgba(8,8,10,.42) 100%);
+}
+body.framed .vignette{
+  inset:45px 80px;
+  background:
+    radial-gradient(118% 104% at 50% 48%, transparent 70%, rgba(8,8,10,.26) 92%, rgba(5,5,7,.50) 100%),
+    linear-gradient(180deg, transparent 84%, rgba(8,8,10,.36) 100%);
+}
+
+/* ── Razor-thin 28px inset studio hairline frame + gliding Liquid Chrome & Ember specular glints ── */
+.hairline-frame{
+  position:absolute;inset:28px;z-index:4;
+  border:1px solid var(--line);
+}
+body.framed .hairline-frame{
+  inset:45px 80px;
+  border-color:rgba(242,241,236,.16);
+}
+
+.edge-track{
+  position:absolute;left:24px;right:24px;height:1px;
+  overflow:hidden;pointer-events:none;
+}
+.edge-track.top{top:-1px}
+.edge-track.bottom{bottom:-1px}
+
+.edge-glint{
+  position:absolute;top:0;height:1px;width:460px;
+  will-change:transform,opacity;
+}
+.edge-track.top .edge-glint{
+  background:linear-gradient(90deg,
+    transparent 0%,
+    rgba(242,241,236,.18) 18%,
+    rgba(255,255,255,.68) 44%,
+    rgba(255,240,222,.78) 52%,
+    rgba(255,138,61,.56) 64%,
+    rgba(239,90,0,.22) 82%,
+    transparent 100%
+  );
+  animation:glint-top 16s cubic-bezier(.37,0,.63,1) infinite;
+}
+.edge-track.bottom .edge-glint{
+  background:linear-gradient(90deg,
+    transparent 0%,
+    rgba(239,90,0,.20) 18%,
+    rgba(255,138,61,.50) 36%,
+    rgba(255,240,222,.64) 48%,
+    rgba(242,241,236,.52) 60%,
+    rgba(242,241,236,.14) 82%,
+    transparent 100%
+  );
+  animation:glint-bottom 19s cubic-bezier(.37,0,.63,1) infinite;
+}
+
+/* ── Crisp, minimal 18px L-bracket corner marks (1.5px stroke, subtle chrome + warm ember vertex) ── */
+.corner{
+  position:absolute;width:18px;height:18px;z-index:5;
+}
+.corner::before,.corner::after{
+  content:"";position:absolute;
+}
+.corner.tl{left:28px;top:28px}
+.corner.tl::before{
+  left:0;top:0;width:18px;height:1.5px;
+  background:linear-gradient(90deg, var(--accent-2) 0%, rgba(242,241,236,.52) 34%, rgba(242,241,236,.18) 100%);
+}
+.corner.tl::after{
+  left:0;top:0;width:1.5px;height:18px;
+  background:linear-gradient(180deg, var(--accent-2) 0%, rgba(242,241,236,.52) 34%, rgba(242,241,236,.18) 100%);
+}
+
+.corner.tr{right:28px;top:28px}
+.corner.tr::before{
+  right:0;top:0;width:18px;height:1.5px;
+  background:linear-gradient(270deg, rgba(255,138,61,.78) 0%, rgba(242,241,236,.52) 34%, rgba(242,241,236,.18) 100%);
+}
+.corner.tr::after{
+  right:0;top:0;width:1.5px;height:18px;
+  background:linear-gradient(180deg, rgba(255,138,61,.78) 0%, rgba(242,241,236,.52) 34%, rgba(242,241,236,.18) 100%);
+}
+
+.corner.bl{left:28px;bottom:28px}
+.corner.bl::before{
+  left:0;bottom:0;width:18px;height:1.5px;
+  background:linear-gradient(90deg, rgba(255,138,61,.78) 0%, rgba(242,241,236,.52) 34%, rgba(242,241,236,.18) 100%);
+}
+.corner.bl::after{
+  left:0;bottom:0;width:1.5px;height:18px;
+  background:linear-gradient(0deg, rgba(255,138,61,.78) 0%, rgba(242,241,236,.52) 34%, rgba(242,241,236,.18) 100%);
+}
+
+.corner.br{right:28px;bottom:28px}
+.corner.br::before{
+  right:0;bottom:0;width:18px;height:1.5px;
+  background:linear-gradient(270deg, var(--accent-2) 0%, rgba(242,241,236,.52) 34%, rgba(242,241,236,.18) 100%);
+}
+.corner.br::after{
+  right:0;bottom:0;width:1.5px;height:18px;
+  background:linear-gradient(0deg, var(--accent-2) 0%, rgba(242,241,236,.52) 34%, rgba(242,241,236,.18) 100%);
+}
+
+body.framed .corner.tl{left:80px;top:45px}
+body.framed .corner.tr{right:80px;top:45px}
+body.framed .corner.bl{left:80px;bottom:45px}
+body.framed .corner.br{right:80px;bottom:45px}
+
+/* ── Optional subtle top-left REC studio dot (ONLY when ?hud=1; OFF by default) ── */
+.rec-pill{
+  display:none;
+  position:absolute;top:50px;left:52px;z-index:6;
+  align-items:center;gap:8px;
+  padding:7px 12px;border-radius:8px;
+  background:rgba(11,11,13,.62);
+  border:1px solid rgba(242,241,236,.12);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  font:500 11.5px/1 var(--mono);
+  letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(214,211,204,.74);
+  box-shadow:0 8px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.rec-pill i{
+  width:6px;height:6px;border-radius:99px;flex-shrink:0;
+  background:var(--accent);
+  box-shadow:0 0 8px rgba(239,90,0,.80);
+  animation:rec-pulse 2.8s ease-in-out infinite;
+}
+body.show-hud .rec-pill{display:inline-flex}
+body.framed .rec-pill{top:67px;left:104px}
+
+/* ── Minimal top-right studio mark (?watermark=0 to hide) ── */
+.watermark{
+  position:absolute;top:50px;right:52px;z-index:6;
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 13px;border-radius:8px;
+  background:rgba(11,11,13,.58);
+  border:1px solid rgba(242,241,236,.12);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  font:500 12.5px/1 var(--mono);letter-spacing:.08em;
+  color:rgba(179,174,166,.78);
+  box-shadow:0 8px 24px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.watermark i{
+  width:5px;height:5px;border-radius:1.5px;flex-shrink:0;
+  background:var(--accent);opacity:.9;
+  box-shadow:0 0 7px rgba(239,90,0,.65);
+}
+body.framed .watermark{top:67px;right:104px}
+body.no-watermark .watermark{display:none}
+
+/* ── Sleek bottom-left speaker / live-synced topic pill (?tag=0 to hide) ── */
+.speaker-tag{
+  position:absolute;left:52px;bottom:50px;z-index:6;
+  display:inline-flex;align-items:center;gap:14px;
+  padding:11px 18px 11px 18px;border-radius:10px;
+  overflow:hidden;
+  background:rgba(11,11,13,.72);
+  border:1px solid var(--line-2);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  box-shadow:
+    0 18px 44px rgba(0,0,0,.44),
+    inset 0 1px 0 rgba(255,255,255,.11);
+}
+/* 3px machined left ember accent bar */
+.speaker-tag::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(180deg, var(--accent-2) 0%, var(--accent) 100%);
+  box-shadow:0 0 12px rgba(239,90,0,.55);
+}
+.speaker-tag b{
+  font:400 22px/1 var(--pixel);
+  letter-spacing:-.01em;color:var(--ink);
+  padding-left:2px;
+}
+.speaker-tag .divider{
+  width:1px;height:16px;flex-shrink:0;
+  background:rgba(242,241,236,.18);
+}
+.speaker-tag .meta{
+  font:500 13px/1 var(--mono);
+  letter-spacing:.10em;text-transform:uppercase;
+  color:var(--ink-2);
+  transition:opacity 240ms ease, transform 240ms ease;
+}
+.speaker-tag .meta.updating{
+  opacity:0;
+  transform:translateY(2px);
+}
+.speaker-tag.no-meta .divider,
+.speaker-tag.no-meta .meta{display:none}
+body.framed .speaker-tag{left:104px;bottom:67px}
+body.no-tag .speaker-tag{display:none}
+
+/* ── Keyframes ── */
+@keyframes glint-top{
+  0%{transform:translateX(-480px);opacity:0}
+  10%{opacity:.9}
+  50%{opacity:.95}
+  88%{opacity:.75}
+  100%{transform:translateX(1920px);opacity:0}
+}
+@keyframes glint-bottom{
+  0%{transform:translateX(1920px);opacity:0}
+  12%{opacity:.85}
+  52%{opacity:.9}
+  88%{opacity:.7}
+  100%{transform:translateX(-480px);opacity:0}
+}
+@keyframes rec-pulse{
+  0%,100%{opacity:.50;box-shadow:0 0 4px rgba(239,90,0,.40)}
+  50%{opacity:1;box-shadow:0 0 10px rgba(255,138,61,.90)}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="preview-backdrop" aria-hidden="true"></div>
+
+  <div class="studio-border" aria-hidden="true">
+    <div class="glass">
+      <div class="glow" id="glow"></div>
+      <div class="sweep" id="sweep"></div>
+      <div class="ribs" id="ribs"></div>
+      <div class="fade"></div>
+    </div>
+  </div>
+
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="framed-aperture" aria-hidden="true"></div>
+
+  <div class="hairline-frame" aria-hidden="true">
+    <div class="edge-track top"><div class="edge-glint"></div></div>
+    <div class="edge-track bottom"><div class="edge-glint"></div></div>
+  </div>
+
+  <div class="corner tl" aria-hidden="true"></div>
+  <div class="corner tr" aria-hidden="true"></div>
+  <div class="corner bl" aria-hidden="true"></div>
+  <div class="corner br" aria-hidden="true"></div>
+
+  <div class="rec-pill" id="rec-pill">
+    <i></i><span>REC</span>
+  </div>
+
+  <div class="watermark" id="watermark">
+    <i></i><span>yash0.in</span>
+  </div>
+
+  <div class="speaker-tag" id="speaker-tag">
+    <b id="speaker-name">yashas</b>
+    <span class="divider" aria-hidden="true"></span>
+    <span class="meta" id="speaker-meta">@yvm204</span>
+  </div>
+</div>
+
+<script>
+const qs = new URLSearchParams(location.search);
+
+if (qs.get('preview') === '1') document.body.classList.add('preview');
+if (qs.get('framed') === '1') document.body.classList.add('framed');
+if (qs.get('hud') === '1') document.body.classList.add('show-hud');
+if (qs.get('tag') === '0') document.body.classList.add('no-tag');
+if (qs.get('watermark') === '0') document.body.classList.add('no-watermark');
+
+const tagEl = document.getElementById('speaker-tag');
+const nameEl = document.getElementById('speaker-name');
+const metaEl = document.getElementById('speaker-meta');
+
+const speakerName = qs.has('name') ? qs.get('name') : 'yashas';
+const fallbackMeta = qs.has('topic')
+  ? qs.get('topic')
+  : (qs.has('handle') ? qs.get('handle') : '@yvm204');
+
+nameEl.textContent = speakerName;
+
+function applyMetaImmediate(text) {
+  const clean = String(text ?? '').trim();
+  metaEl.textContent = clean;
+  tagEl.classList.toggle('no-meta', !clean);
+}
+
+let currentMeta = String(fallbackMeta ?? '').trim();
+applyMetaImmediate(currentMeta);
+
+let swapTimer = null;
+function setSpeakerMeta(nextText) {
+  const normalized = String(nextText ?? '').trim() || String(fallbackMeta ?? '').trim();
+  if (normalized === currentMeta) return;
+  currentMeta = normalized;
+  if (swapTimer) clearTimeout(swapTimer);
+  metaEl.classList.add('updating');
+  swapTimer = setTimeout(() => {
+    applyMetaImmediate(currentMeta);
+    metaEl.classList.remove('updating');
+    swapTimer = null;
+  }, 240);
+}
+
+/* Live-sync topic from /api/recording every 2s when served over http(s) */
+let syncInFlight = false;
+async function syncRecordingTopic() {
+  if (syncInFlight) return;
+  syncInFlight = true;
+  try {
+    const res = await fetch('/api/recording', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const liveTopic = typeof data?.topic === 'string' ? data.topic.trim() : '';
+    setSpeakerMeta(liveTopic || fallbackMeta);
+  } catch {
+    // Keep fallback quietly if /api/recording is unreachable
+  } finally {
+    syncInFlight = false;
+  }
+}
+
+if (
+  !document.body.classList.contains('no-tag') &&
+  (location.protocol === 'http:' || location.protocol === 'https:')
+) {
+  syncRecordingTopic();
+  setInterval(syncRecordingTopic, 2000);
+}
+
+const stage = document.getElementById('stage');
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${s.toFixed(5)})`;
+}
+addEventListener('resize', fit);
+fit();
+
+/* Subtle fluted-glass ambient drift when ?framed=1 is active */
+if (document.body.classList.contains('framed')) {
+  const glow = document.getElementById('glow');
+  const sweep = document.getElementById('sweep');
+  const ribs = document.getElementById('ribs');
+  const T = 24, TAU = Math.PI * 2;
+  const wrap = (v, m) => ((v % m) + m) % m;
+  const t0 = performance.now();
+
+  function tick(now) {
+    const time = (now - t0) / 1000;
+    const p = wrap(time / 2, T) / T;
+    glow.style.transform = `translate3d(${(2.6 * Math.sin(TAU * p)).toFixed(3)}%,${(-1.2 + 1.2 * Math.cos(TAU * p)).toFixed(3)}%,0) scale(${(1.04 + 0.025 * Math.sin(TAU * 2 * p)).toFixed(4)})`;
+    glow.style.opacity = (0.68 + 0.07 * Math.sin(TAU * 3 * p)).toFixed(3);
+    ribs.style.transform = `translateX(${((p * 40 * 5) % 40).toFixed(2)}px)`;
+    const q = wrap(p * 2, 1);
+    sweep.style.transform = `translateX(${(-620 + q * 3160).toFixed(1)}px)`;
+    sweep.style.opacity = (0.46 * Math.sin(Math.PI * q)).toFixed(3);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

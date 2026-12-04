@@ -3,12 +3,15 @@
 // Includes /api/chat?v=<youtubeVideoId> live chat proxy (no API key required).
 // Run: node serve.mjs
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)));
-const PORT = Number(process.env.PORT || 8765);
+const PORT = Number(process.env.PORT || 8799);
+const STREAM_CONFIG_PATH = join(ROOT, '.stream-config.json');
+const RECORDING_CONFIG_PATH = join(ROOT, '.recording-config.json');
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -28,6 +31,94 @@ const MIME = {
    ═══════════════════════════════════════════════════════ */
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const chatSessions = new Map();
+let activeStream = { videoId: '', streamUrl: '', updatedAt: '' };
+
+function extractYouTubeVideoId(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  try {
+    const u = new URL(s.startsWith('http') ? s : `https://${s}`);
+    const v = u.searchParams.get('v');
+    if (v && /^[A-Za-z0-9_-]{6,20}$/.test(v)) return v;
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    const parts = u.pathname.split('/').filter(Boolean);
+    if (host === 'youtu.be' && parts[0] && /^[A-Za-z0-9_-]{6,20}$/.test(parts[0])) return parts[0];
+    if (host.endsWith('youtube.com')) {
+      for (const prefix of ['live', 'embed', 'shorts', 'v', 'video']) {
+        const idx = parts.indexOf(prefix);
+        if (idx !== -1 && parts[idx + 1] && /^[A-Za-z0-9_-]{6,20}$/.test(parts[idx + 1])) return parts[idx + 1];
+      }
+    }
+  } catch {}
+  return '';
+}
+
+async function loadStreamConfig() {
+  try {
+    const parsed = JSON.parse(await readFile(STREAM_CONFIG_PATH, 'utf8'));
+    const videoId = extractYouTubeVideoId(parsed?.videoId || parsed?.streamUrl || '');
+    if (videoId) {
+      activeStream = {
+        videoId,
+        streamUrl: parsed?.streamUrl || `https://www.youtube.com/watch?v=${videoId}`,
+        updatedAt: parsed?.updatedAt || '',
+      };
+    }
+  } catch {}
+}
+
+loadStreamConfig();
+
+/* ═══════════════════════════════════════════════════════
+   Recording State API (Control Deck <-> Overlays)
+   ═══════════════════════════════════════════════════════ */
+const RECORDING_META_KEYS = [
+  'title',
+  'subtitle',
+  'tag',
+  'episode',
+  'outroTitle',
+  'outroSub',
+  'topic',
+  'accent',
+];
+
+let recordingState = {
+  title: 'building in public',
+  subtitle: "a closer look at what we're shipping next",
+  tag: 'DEVLOG',
+  episode: '01',
+  outroTitle: 'thanks for watching',
+  outroSub: 'subscribe & catch the next build',
+  topic: '@yvm204',
+  accent: 'ember',
+  triggerSeq: 0,
+  trigger: null,
+};
+
+async function loadRecordingConfig() {
+  try {
+    const parsed = JSON.parse(await readFile(RECORDING_CONFIG_PATH, 'utf8'));
+    if (parsed && typeof parsed === 'object') {
+      for (const k of RECORDING_META_KEYS) {
+        if (typeof parsed[k] === 'string') {
+          recordingState[k] = parsed[k];
+        }
+      }
+    }
+  } catch {}
+}
+
+async function saveRecordingConfig() {
+  const meta = {};
+  for (const k of RECORDING_META_KEYS) {
+    meta[k] = recordingState[k];
+  }
+  await writeFile(RECORDING_CONFIG_PATH, JSON.stringify(meta, null, 2) + '\n', 'utf8');
+}
+
+loadRecordingConfig();
 
 function extractTextRuns(runs) {
   if (!Array.isArray(runs)) return [];
@@ -219,15 +310,178 @@ function getOrCreateChatSession(videoId) {
   return s;
 }
 
+/* ═══════════════════════════════════════════════════════
+   Windows Now Playing Watcher (GSMTC via PowerShell WinRT)
+   ═══════════════════════════════════════════════════════ */
+let currentTrack = null;
+let currentArt = null;
+let currentArtType = 'image/png';
+let artVersion = '';
+let mediaProc = null;
+
+function sniffImageMime(buf) {
+  if (!buf || buf.length < 4) return 'image/png';
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) return 'image/gif';
+  if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return 'image/png';
+}
+
+function startWindowsMediaWatcher() {
+  if (process.platform !== 'win32') return;
+  const scriptPath = join(ROOT, 'now-playing', 'win-media.ps1');
+  mediaProc = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath], {
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+
+  let buf = '';
+  mediaProc.stdout.setEncoding('utf8');
+  mediaProc.stdout.on('data', (chunk) => {
+    buf += chunk;
+    let idx;
+    while ((idx = buf.indexOf('\n')) !== -1) {
+      const line = buf.slice(0, idx).trim();
+      buf = buf.slice(idx + 1);
+      if (!line) continue;
+      try {
+        const data = JSON.parse(line);
+        if (!data || !data.title) {
+          currentTrack = null;
+          currentArt = null;
+          continue;
+        }
+        if (data.artChanged) {
+          if (data.artBase64) {
+            currentArt = Buffer.from(data.artBase64, 'base64');
+            currentArtType = sniffImageMime(currentArt);
+            artVersion = String(Date.now());
+          } else {
+            currentArt = null;
+            artVersion = '';
+          }
+        }
+        currentTrack = {
+          status: data.status || 'Stopped',
+          title: data.title,
+          artist: data.artist || '',
+          art: currentArt ? `/art?v=${artVersion}` : '',
+        };
+      } catch {}
+    }
+  });
+
+  mediaProc.on('exit', () => {
+    mediaProc = null;
+    setTimeout(startWindowsMediaWatcher, 5000);
+  });
+}
+
+startWindowsMediaWatcher();
+process.on('exit', () => { try { mediaProc?.kill(); } catch {} });
+process.on('SIGINT', () => { try { mediaProc?.kill(); } catch {} process.exit(0); });
+process.on('SIGTERM', () => { try { mediaProc?.kill(); } catch {} process.exit(0); });
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+  if (url.pathname === '/api/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ ok: true, app: 'yashas-obs-scenes', port: PORT }));
+  }
+
   if (url.pathname === '/now-playing') {
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    return res.end('null');
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(currentTrack));
+  }
+
+  if (url.pathname === '/art') {
+    if (!currentArt) {
+      res.writeHead(404);
+      return res.end('Not found');
+    }
+    res.writeHead(200, {
+      'Content-Type': currentArtType,
+      'Content-Length': String(currentArt.length),
+      'Cache-Control': 'no-store',
+    });
+    return res.end(currentArt);
+  }
+
+  if (url.pathname === '/api/recording') {
+    if (req.method === 'POST') {
+      let body = '';
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 32768) break;
+      }
+      try {
+        const payload = JSON.parse(body || '{}');
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          return res.end(JSON.stringify({ ok: false, error: 'Invalid JSON payload' }));
+        }
+        for (const k of RECORDING_META_KEYS) {
+          if (payload[k] !== undefined && payload[k] !== null) {
+            recordingState[k] = String(payload[k]);
+          }
+        }
+        if (payload.trigger && typeof payload.trigger === 'object' && !Array.isArray(payload.trigger)) {
+          recordingState.triggerSeq += 1;
+          recordingState.trigger = {
+            ...payload.trigger,
+            firedAt: Date.now(),
+          };
+        }
+        await saveRecordingConfig();
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify(recordingState));
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ ok: false, error: 'Invalid JSON payload' }));
+      }
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(recordingState));
+  }
+
+  if (url.pathname === '/api/stream') {
+    if (req.method === 'POST') {
+      let body = '';
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 16384) break;
+      }
+      try {
+        const parsed = JSON.parse(body || '{}');
+        const videoId = extractYouTubeVideoId(parsed.videoId || parsed.url || parsed.streamUrl || '');
+        if (!videoId) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          return res.end(JSON.stringify({ ok: false, error: 'Invalid YouTube link or video ID' }));
+        }
+        activeStream = {
+          videoId,
+          streamUrl: parsed.streamUrl || `https://www.youtube.com/watch?v=${videoId}`,
+          updatedAt: new Date().toISOString(),
+        };
+        await writeFile(STREAM_CONFIG_PATH, JSON.stringify(activeStream, null, 2) + '\n', 'utf8');
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify({ ok: true, ...activeStream }));
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ ok: false, error: 'Invalid JSON payload' }));
+      }
+    }
+    await loadStreamConfig();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(activeStream));
   }
 
   if (url.pathname === '/api/chat') {
-    const v = (url.searchParams.get('v') || '').trim();
+    const explicit = (url.searchParams.get('v') || '').trim();
+    const fallback = (url.searchParams.get('fallback') || '').trim();
+    if (!explicit && !activeStream.videoId) await loadStreamConfig();
+    const v = explicit || activeStream.videoId || fallback;
     if (!v || !/^[A-Za-z0-9_-]{6,20}$/.test(v)) {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify({ status: 'offline', videoId: '', messages: [] }));
@@ -268,7 +522,20 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, '127.0.0.1', () => {
   const base = `http://127.0.0.1:${PORT}`;
   console.log(`OBS Scenes Server running at ${base}/`);
-  for (const s of ['starting-soon', 'be-right-back', 'stream-ended', 'chat', 'webcam-overlay', 'transitions']) {
-    console.log(`  • ${s.padEnd(15)} ${base}/${s}/`);
+  for (const s of [
+    'starting-soon',
+    'be-right-back',
+    'stream-ended',
+    'chat',
+    'webcam-overlay',
+    'transitions',
+    'recording/intro',
+    'recording/talking-head',
+    'recording/lower-third',
+    'recording/split',
+    'recording/outro',
+    'recording/deck',
+  ]) {
+    console.log(`  • ${s.padEnd(23)} ${base}/${s}/`);
   }
 });

@@ -716,11 +716,52 @@ document.getElementById('btn-play').addEventListener('click', playPreview);
 document.getElementById('btn-export').addEventListener('click', exportWebM);
 document.getElementById('btn-wav').addEventListener('click', exportWav);
 
+/* ── Deterministic 1920×1080 frame & SFX helpers for lossless ffmpeg CLI rendering ── */
+const _exportCanvas = document.createElement('canvas');
+_exportCanvas.width = W;
+_exportCanvas.height = H;
+const _exportCtx = _exportCanvas.getContext('2d', { alpha: true });
+
+window.getStingerSpec = (id) => TRANSITIONS[id];
+
+window.renderStingerFrameBase64 = (id, p) => {
+  _exportCtx.clearRect(0, 0, W, H);
+  renderFrame(_exportCtx, id, p, false);
+  return _exportCanvas.toDataURL('image/png').slice('data:image/png;base64,'.length);
+};
+
+window.renderStingerWavBase64 = async (id) => {
+  const spec = TRANSITIONS[id];
+  const sr = 48000;
+  const offCtx = new OfflineAudioContext(2, Math.ceil(sr * (spec.durationMs / 1000 + 0.12)), sr);
+  scheduleSFX(offCtx, offCtx.destination, id, 0.01);
+  const rendered = await offCtx.startRendering();
+  const ch0 = rendered.getChannelData(0), ch1 = rendered.getChannelData(1);
+  const len = rendered.length;
+  const buf = new ArrayBuffer(44 + len * 4);
+  const view = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); view.setUint32(4, 36 + len * 4, true); ws(8, 'WAVE');
+  ws(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 2, true);
+  view.setUint32(24, sr, true); view.setUint32(28, sr * 4, true); view.setUint16(32, 4, true); view.setUint16(34, 16, true);
+  ws(36, 'data'); view.setUint32(40, len * 4, true);
+  let off = 44;
+  for (let i = 0; i < len; i++) {
+    view.setInt16(off, clamp(ch0[i], -1, 1) * 32767, true); off += 2;
+    view.setInt16(off, clamp(ch1[i], -1, 1) * 32767, true); off += 2;
+  }
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+};
+
 /* ── Programmatic export helper for batch CLI rendering (returns base64 WebM) ── */
-// Exports at 1280×720 60fps VP8+Opus (decodes ~8x faster than 1080p VP9-alpha in OBS, zero lag!)
 window.recordStingerBase64 = async (id) => {
   const spec = TRANSITIONS[id];
-  const EW = 1280, EH = 720;
+  const EW = 1920, EH = 1080;
   const off = document.createElement('canvas');
   off.width = EW; off.height = EH;
   const octx = off.getContext('2d', { alpha: true });
@@ -731,10 +772,9 @@ window.recordStingerBase64 = async (id) => {
   const dest = aCtx.createMediaStreamDestination();
   const combined = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
 
-  // Prefer VP8+Opus for ultra-fast alpha decode in OBS Studio
-  const mime = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
+  const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
     .find((m) => MediaRecorder.isTypeSupported(m)) || 'video/webm';
-  const rec = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 6_500_000, audioBitsPerSecond: 192_000 });
+  const rec = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 20_000_000, audioBitsPerSecond: 192_000 });
   const chunks = [];
   rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   const done = new Promise((resolve) => { rec.onstop = resolve; });

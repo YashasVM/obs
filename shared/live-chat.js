@@ -3,7 +3,8 @@
 window.mountYashasChat = function mountYashasChat(container, opts = {}) {
   if (!container) return;
   const qs = new URLSearchParams(location.search);
-  const videoId = (qs.get('v') || opts.videoId || '').trim();
+  const explicitVideoId = (qs.get('v') || '').trim();
+  const fallbackVideoId = (opts.videoId || '').trim();
   const demo = qs.get('demo') === '1' || Boolean(opts.demo);
   const hideHeader = Boolean(opts.hideHeader);
   const maxVisible = Number(opts.maxVisible || 18);
@@ -95,19 +96,31 @@ window.mountYashasChat = function mountYashasChat(container, opts = {}) {
     return;
   }
 
-  if (!videoId || !location.protocol.startsWith('http')) {
+  if (!location.protocol.startsWith('http')) {
     if (statusEl) statusEl.textContent = 'offline';
     return;
   }
 
+  let activeVideoId = '';
+
   async function poll() {
     try {
-      const res = await fetch(`/api/chat?v=${encodeURIComponent(videoId)}`, { cache: 'no-store' });
+      const chatUrl = explicitVideoId
+        ? `/api/chat?v=${encodeURIComponent(explicitVideoId)}`
+        : (fallbackVideoId ? `/api/chat?fallback=${encodeURIComponent(fallbackVideoId)}` : '/api/chat');
+      const res = await fetch(chatUrl, { cache: 'no-store' });
       if (!res.ok) throw new Error('chat unavailable');
       const data = await res.json();
+      if (data.videoId && data.videoId !== activeVideoId) {
+        activeVideoId = data.videoId;
+        rendered.clear();
+        listEl.innerHTML = '';
+        listEl.hidden = true;
+        emptyEl.hidden = false;
+      }
       const isLive = data.status === 'live';
       if (dotEl) dotEl.classList.toggle('live', isLive);
-      if (statusEl) statusEl.textContent = isLive ? 'live' : 'waiting';
+      if (statusEl) statusEl.textContent = isLive ? 'live' : (data.status === 'offline' ? 'offline' : 'waiting');
       if (Array.isArray(data.messages) && data.messages.length > 0) {
         appendMessages(data.messages);
       }

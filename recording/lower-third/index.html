@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>lower third · live motion graphics overlay</title>
+<!--
+  Live Motion Graphics Overlay (1920×1080, 100% transparent) — yash0.in Liquid Chrome & Ember.
+
+  • Keep permanently visible in OBS scenes (Screen + Cam, Screen Only, Talking Head).
+  • Two modes:
+      1) Live Deck Mode (default when no ?title=, ?chapter=, or ?preview=1 is passed):
+         Starts completely empty/transparent and polls /api/recording every 400ms.
+         Triggers on triggerSeq increment (or fresh trigger within 1500ms of firedAt):
+           - kind: 'chapter'  -> Bottom-left Liquid Chrome & Ember lower-third + drain bar
+           - kind: 'callout'  -> Top-right floating callout pill (NOTE / LINK / TIP / CODE)
+           - kind: 'slate'    -> Top-center editorial Take Slate marker flash (~2s)
+           - kind: 'clear'    -> Smoothly dismisses any active graphic
+      2) Static / Preview Mode (?preview=1, ?title=..., or ?chapter=...):
+         Immediately displays the lower-third with URL params:
+           ?chapter=01        Eyebrow label (numeric -> "CHAPTER 01", text -> uppercased, 0/empty -> hidden)
+           ?title=yashas      Main title in Geist Pixel
+           ?sub=yash0.in      Subtitle in Geist Mono (empty -> hidden)
+           ?autohide=6        Auto-exit after N seconds (with smooth progress drain)
+           ?sticky=1          Keep visible with no progress bar
+           ?kind=callout|slate Preview callout or slate graphic directly
+           ?preview=1         Dark studio backdrop for browser preview (also listens to /api/recording if no title/chapter)
+-->
+<style>
+@font-face{font-family:"Geist Pixel";src:url("../assets/fonts/GeistPixel.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:Geist;src:url("../assets/fonts/Geist.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:"Geist Mono";src:url("../assets/fonts/GeistMono.woff2") format("woff2");font-weight:100 900}
+
+@property --chrome-angle{
+  syntax:"<angle>";
+  initial-value:115deg;
+  inherits:false;
+}
+
+:root{
+  --bg:#0b0b0c;
+  --glass:rgba(12,12,15,.90);
+  --glass-deep:rgba(9,9,12,.94);
+  --ink:#f2f1ec;
+  --ink-2:#d6d3cc;
+  --mute:#b3aea6;
+  --faint:#857f77;
+  --line:#f2f1ec1a;
+  --line-2:#f2f1ec2e;
+  --accent:#ef5a00;
+  --accent-2:#ff8a3d;
+  --accent-hot:#fff0de;
+  --sans:Geist,ui-sans-serif,system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,monospace;
+  --pixel:"Geist Pixel","Geist Mono",ui-monospace,monospace;
+}
+
+*{box-sizing:border-box}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;
+  background:transparent;color:var(--ink);
+  font-family:var(--sans);-webkit-font-smoothing:antialiased;
+}
+body.preview{
+  background:
+    radial-gradient(64% 62% at 50% 42%, #1c191f 0%, #0e0d10 56%, #070708 100%);
+}
+
+#stage{
+  position:absolute;left:50%;top:50%;
+  width:1920px;height:1080px;
+  overflow:hidden;background:transparent;
+  transform-origin:center;
+  pointer-events:none;
+}
+
+/* Subtle studio reference grid in preview mode only */
+body.preview #stage::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(to right, rgba(242,241,236,.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(242,241,236,.03) 1px, transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(75% 75% at 50% 50%, #000 40%, transparent 100%);
+  -webkit-mask-image:radial-gradient(75% 75% at 50% 50%, #000 40%, transparent 100%);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   1. CHAPTER LOWER-THIRD (bottom-left, clear of bottom-right cam)
+   ═══════════════════════════════════════════════════════════ */
+.lt-slot{
+  position:absolute;left:56px;bottom:52px;z-index:10;
+}
+
+.lower-third{
+  position:relative;
+  min-width:360px;max-width:780px;
+  padding:20px 30px 22px 28px;
+  border-radius:12px;
+  background:var(--glass);
+  backdrop-filter:blur(22px) saturate(135%);
+  -webkit-backdrop-filter:blur(22px) saturate(135%);
+  box-shadow:
+    0 26px 68px rgba(0,0,0,.74),
+    0 6px 20px rgba(0,0,0,.52),
+    inset 0 1px 0 rgba(255,255,255,.14),
+    inset 0 -1px 0 rgba(0,0,0,.5);
+  overflow:hidden;
+  will-change:transform,opacity;
+  opacity:0;
+  transform:translate3d(-32px,0,0) scale(.985);
+  animation:lt-in 540ms cubic-bezier(.16,1,.3,1) 40ms forwards;
+}
+
+/* Fluted glass micro-ribs & left ember bleed */
+.lower-third::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:
+    radial-gradient(46% 130% at 0% 50%, rgba(239,90,0,.20) 0%, rgba(239,90,0,.04) 44%, transparent 74%),
+    radial-gradient(35% 70% at 100% 0%, rgba(242,241,236,.07) 0%, transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0, transparent 13px, rgba(255,255,255,.024) 14px, transparent 15px);
+}
+
+/* Machined chamfered Liquid Chrome & Ember 1px border */
+.lower-third::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  padding:1px;
+  background:conic-gradient(from var(--chrome-angle),
+    rgba(242,241,236,.14) 0deg,
+    rgba(242,241,236,.48) 38deg,
+    rgba(255,255,255,.72) 52deg,
+    rgba(242,241,236,.18) 76deg,
+    rgba(242,241,236,.08) 150deg,
+    rgba(239,90,0,.38) 215deg,
+    rgba(255,138,61,.78) 248deg,
+    rgba(255,240,222,.82) 258deg,
+    rgba(239,90,0,.32) 285deg,
+    rgba(242,241,236,.12) 330deg,
+    rgba(242,241,236,.14) 360deg
+  );
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  animation:chrome-orbit 11s linear infinite;
+}
+
+/* Animated ember vertical light-bar */
+.lt-bar{
+  position:absolute;left:0;top:0;bottom:0;width:4px;z-index:3;
+  background:linear-gradient(180deg, var(--accent-hot) 0%, var(--accent-2) 22%, var(--accent) 62%, #9e3100 100%);
+  box-shadow:0 0 22px rgba(239,90,0,.85), 0 0 8px rgba(255,138,61,.65);
+  transform-origin:top;
+  transform:scaleY(0);
+  animation:bar-in 460ms cubic-bezier(.16,1,.3,1) 110ms forwards;
+  overflow:hidden;
+}
+.lt-bar::after{
+  content:"";position:absolute;left:0;right:0;top:-60%;height:55%;
+  background:linear-gradient(180deg, transparent 0%, rgba(255,255,255,.95) 50%, transparent 100%);
+  animation:bar-pulse 3.2s cubic-bezier(.4,0,.2,1) 520ms infinite;
+}
+
+/* One-shot specular chrome sweep across the card */
+.chrome-sweep{
+  position:absolute;top:-25%;bottom:-25%;left:-220px;width:220px;z-index:2;
+  background:linear-gradient(100deg,
+    transparent 0%,
+    rgba(242,241,236,.04) 28%,
+    rgba(255,255,255,.26) 47%,
+    rgba(255,176,115,.22) 56%,
+    rgba(239,90,0,.08) 68%,
+    transparent 100%
+  );
+  transform:skewX(-18deg);
+  pointer-events:none;
+  opacity:0;
+  animation:sweep-across 820ms cubic-bezier(.22,1,.36,1) 170ms forwards;
+}
+
+.lt-content{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+}
+
+.lt-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:5px 11px 5px 9px;
+  border-radius:6px;
+  background:rgba(239,90,0,.13);
+  border:1px solid rgba(255,138,61,.34);
+  font:600 11.5px/1 var(--mono);
+  letter-spacing:.16em;text-transform:uppercase;
+  color:var(--accent-2);
+  box-shadow:inset 0 1px 0 rgba(255,240,222,.12);
+  opacity:0;
+  transform:translate3d(-12px,0,0);
+  animation:item-in 420ms cubic-bezier(.16,1,.3,1) 150ms forwards;
+}
+.lt-eyebrow i{
+  width:6px;height:6px;border-radius:1.5px;flex-shrink:0;
+  background:var(--accent-2);
+  box-shadow:0 0 8px rgba(255,138,61,.9), 0 0 0 2.5px rgba(239,90,0,.28);
+}
+.lt-eyebrow[hidden]{display:none}
+
+.lt-title{
+  margin:0;
+  font:400 36px/1.08 var(--pixel);
+  letter-spacing:-.015em;
+  color:var(--ink);
+  text-shadow:0 2px 14px rgba(0,0,0,.45);
+  opacity:0;
+  transform:translate3d(-14px,0,0);
+  animation:item-in 460ms cubic-bezier(.16,1,.3,1) 200ms forwards;
+}
+
+.lt-sub{
+  font:400 14px/1.25 var(--mono);
+  letter-spacing:.04em;
+  color:var(--mute);
+  opacity:0;
+  transform:translate3d(-10px,0,0);
+  animation:item-in 460ms cubic-bezier(.16,1,.3,1) 260ms forwards;
+}
+.lt-sub[hidden]{display:none}
+
+/* Sleek bottom micro progress bar */
+.progress-track{
+  position:absolute;left:4px;right:0;bottom:0;height:2px;z-index:4;
+  background:rgba(242,241,236,.07);
+  overflow:hidden;
+}
+.progress-track[hidden]{display:none}
+.progress-fill{
+  width:100%;height:100%;
+  background:linear-gradient(90deg, var(--accent) 0%, var(--accent-2) 72%, var(--accent-hot) 100%);
+  box-shadow:0 0 10px rgba(255,138,61,.75);
+  transform-origin:left center;
+  transform:scaleX(1);
+}
+.progress-fill.draining{
+  animation:progress-drain var(--dur, 6000ms) linear forwards;
+}
+
+.lower-third.leaving{
+  animation:lt-out 380ms cubic-bezier(.4,0,1,1) forwards;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   2. FLOATING CALLOUT PILL (top-right)
+   ═══════════════════════════════════════════════════════════ */
+.callout-slot{
+  position:absolute;top:44px;right:56px;z-index:12;
+}
+
+.callout-card{
+  position:relative;
+  display:inline-flex;align-items:center;gap:14px;
+  max-width:680px;
+  padding:13px 20px 15px 14px;
+  border-radius:11px;
+  background:var(--glass);
+  backdrop-filter:blur(20px) saturate(135%);
+  -webkit-backdrop-filter:blur(20px) saturate(135%);
+  box-shadow:
+    0 20px 52px rgba(0,0,0,.68),
+    0 4px 16px rgba(0,0,0,.48),
+    inset 0 1px 0 rgba(255,255,255,.14);
+  overflow:hidden;
+  will-change:transform,opacity;
+  opacity:0;
+  transform:translate3d(28px,-6px,0) scale(.98);
+  animation:callout-in 480ms cubic-bezier(.16,1,.3,1) 20ms forwards;
+}
+.callout-card::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:
+    radial-gradient(50% 140% at 0% 50%, rgba(239,90,0,.16) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(255,255,255,.04) 0%, transparent 45%);
+}
+.callout-card::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  padding:1px;
+  background:conic-gradient(from var(--chrome-angle),
+    rgba(242,241,236,.14) 0deg,
+    rgba(255,255,255,.65) 48deg,
+    rgba(242,241,236,.12) 95deg,
+    rgba(239,90,0,.45) 225deg,
+    rgba(255,138,61,.80) 252deg,
+    rgba(242,241,236,.14) 310deg,
+    rgba(242,241,236,.14) 360deg
+  );
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  animation:chrome-orbit 10s linear infinite;
+}
+
+.callout-badge{
+  position:relative;z-index:2;flex-shrink:0;
+  display:inline-flex;align-items:center;gap:7px;
+  padding:6px 10px;border-radius:7px;
+  background:linear-gradient(135deg, rgba(239,90,0,.28) 0%, rgba(239,90,0,.14) 100%);
+  border:1px solid rgba(255,138,61,.48);
+  font:600 11px/1 var(--mono);
+  letter-spacing:.15em;text-transform:uppercase;
+  color:var(--accent-hot);
+  box-shadow:0 0 18px rgba(239,90,0,.26), inset 0 1px 0 rgba(255,240,222,.22);
+}
+.callout-badge i{
+  width:5.5px;height:5.5px;border-radius:1.5px;
+  background:var(--accent-2);
+  box-shadow:0 0 8px var(--accent-2);
+}
+.callout-card[data-badge="CODE"] .callout-badge{
+  background:linear-gradient(135deg, rgba(242,241,236,.14) 0%, rgba(239,90,0,.18) 100%);
+  border-color:rgba(242,241,236,.34);
+}
+.callout-card[data-badge="LINK"] .callout-badge{
+  border-color:rgba(255,176,115,.55);
+}
+
+.callout-body{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;gap:3px;min-width:0;
+}
+.callout-msg{
+  font:500 16.5px/1.3 var(--sans);
+  letter-spacing:-.01em;
+  color:var(--ink);
+}
+.callout-card[data-badge="CODE"] .callout-msg,
+.callout-card[data-badge="LINK"] .callout-msg{
+  font:500 15px/1.3 var(--mono);
+  letter-spacing:.01em;
+}
+.callout-sub{
+  font:400 12px/1.25 var(--mono);
+  letter-spacing:.04em;
+  color:var(--mute);
+}
+.callout-sub[hidden]{display:none}
+
+.callout-card .progress-track{left:0}
+.callout-card.leaving{
+  animation:callout-out 340ms cubic-bezier(.4,0,1,1) forwards;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   3. EDITORIAL TAKE SLATE MARKER (top-center, ~2s timeline flash)
+   ═══════════════════════════════════════════════════════════ */
+.slate-slot{
+  position:absolute;top:38px;left:50%;
+  transform:translateX(-50%);
+  z-index:15;
+}
+
+.slate-card{
+  position:relative;
+  display:inline-flex;align-items:center;gap:14px;
+  padding:11px 22px 12px 18px;
+  border-radius:9px;
+  background:var(--glass-deep);
+  border:1px solid rgba(255,138,61,.72);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  box-shadow:
+    0 18px 48px rgba(0,0,0,.76),
+    0 0 28px rgba(239,90,0,.28),
+    inset 0 1px 0 rgba(255,240,222,.28);
+  overflow:hidden;
+  will-change:transform,opacity;
+  opacity:0;
+  transform:translate3d(0,-16px,0) scale(.96);
+  animation:slate-in 320ms cubic-bezier(.16,1,.3,1) forwards;
+}
+
+/* Crisp one-shot flash bar for instant visual spotting on editing timelines */
+.slate-flash{
+  position:absolute;inset:0;pointer-events:none;z-index:3;
+  background:linear-gradient(90deg, transparent 0%, rgba(255,240,222,.55) 45%, rgba(255,138,61,.72) 55%, transparent 100%);
+  opacity:0;
+  animation:slate-flash-bar 420ms cubic-bezier(.16,1,.3,1) 40ms forwards;
+}
+.slate-top-bar{
+  position:absolute;left:0;right:0;top:0;height:2.5px;z-index:4;
+  background:linear-gradient(90deg, transparent 0%, var(--accent) 20%, var(--accent-hot) 50%, var(--accent) 80%, transparent 100%);
+  box-shadow:0 0 14px rgba(255,138,61,.9);
+}
+
+.slate-dot{
+  position:relative;z-index:2;
+  width:8px;height:8px;border-radius:2px;flex-shrink:0;
+  background:var(--accent-2);
+  box-shadow:0 0 12px var(--accent), 0 0 0 3px rgba(239,90,0,.32);
+}
+.slate-take{
+  position:relative;z-index:2;
+  font:400 22px/1 var(--pixel);
+  letter-spacing:.03em;text-transform:uppercase;
+  color:var(--ink);
+}
+.slate-sep{
+  position:relative;z-index:2;
+  width:4px;height:4px;border-radius:99px;
+  background:var(--accent-2);opacity:.85;
+}
+.slate-sep[hidden]{display:none}
+.slate-time{
+  position:relative;z-index:2;
+  font:500 15px/1 var(--mono);
+  letter-spacing:.1em;
+  font-variant-numeric:tabular-nums;
+  color:var(--accent-hot);
+}
+.slate-time[hidden]{display:none}
+.slate-note{
+  position:relative;z-index:2;
+  padding-left:12px;border-left:1px solid var(--line-2);
+  font:400 12.5px/1 var(--mono);letter-spacing:.06em;
+  color:var(--mute);text-transform:uppercase;
+}
+.slate-note[hidden]{display:none}
+
+.slate-card.leaving{
+  animation:slate-out 300ms cubic-bezier(.4,0,1,1) forwards;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   KEYFRAMES
+   ═══════════════════════════════════════════════════════════ */
+@keyframes chrome-orbit{
+  from{--chrome-angle:0deg}
+  to{--chrome-angle:360deg}
+}
+@keyframes lt-in{
+  from{opacity:0;transform:translate3d(-32px,0,0) scale(.985)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes lt-out{
+  from{opacity:1;transform:translate3d(0,0,0) scale(1)}
+  to{opacity:0;transform:translate3d(-24px,0,0) scale(.985)}
+}
+@keyframes bar-in{
+  from{transform:scaleY(0)}
+  to{transform:scaleY(1)}
+}
+@keyframes bar-pulse{
+  0%{transform:translateY(0);opacity:0}
+  20%{opacity:.9}
+  80%{opacity:.9}
+  100%{transform:translateY(320%);opacity:0}
+}
+@keyframes sweep-across{
+  0%{opacity:0;transform:translateX(0) skewX(-18deg)}
+  20%{opacity:1}
+  85%{opacity:.85}
+  100%{opacity:0;transform:translateX(1040px) skewX(-18deg)}
+}
+@keyframes item-in{
+  from{opacity:0;transform:translate3d(-12px,0,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes progress-drain{
+  from{transform:scaleX(1)}
+  to{transform:scaleX(0)}
+}
+@keyframes callout-in{
+  from{opacity:0;transform:translate3d(28px,-6px,0) scale(.98)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes callout-out{
+  from{opacity:1;transform:translate3d(0,0,0) scale(1)}
+  to{opacity:0;transform:translate3d(20px,-4px,0) scale(.98)}
+}
+@keyframes slate-in{
+  from{opacity:0;transform:translate3d(0,-16px,0) scale(.96)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes slate-out{
+  from{opacity:1;transform:translate3d(0,0,0) scale(1)}
+  to{opacity:0;transform:translate3d(0,-12px,0) scale(.97)}
+}
+@keyframes slate-flash-bar{
+  0%{opacity:0;transform:translateX(-100%)}
+  28%{opacity:1}
+  100%{opacity:0;transform:translateX(110%)}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="lt-slot" id="lt-slot"></div>
+  <div class="callout-slot" id="callout-slot"></div>
+  <div class="slate-slot" id="slate-slot"></div>
+</div>
+
+<script>
+const qs = new URLSearchParams(location.search);
+const isPreview = qs.get('preview') === '1';
+const isStatic = qs.has('title') || qs.has('chapter') || qs.has('kind');
+
+if (isPreview) document.body.classList.add('preview');
+
+const stage = document.getElementById('stage');
+const ltSlot = document.getElementById('lt-slot');
+const calloutSlot = document.getElementById('callout-slot');
+const slateSlot = document.getElementById('slate-slot');
+
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${s.toFixed(5)})`;
+}
+addEventListener('resize', fit);
+fit();
+
+/* ── Active graphic state & timers ── */
+const activeTimers = { chapter: null, callout: null, slate: null };
+
+function clearTimer(key) {
+  if (activeTimers[key]) {
+    clearTimeout(activeTimers[key]);
+    activeTimers[key] = null;
+  }
+}
+
+function dismissSlot(slot, key, exitMs = 380) {
+  clearTimer(key);
+  const el = slot.firstElementChild;
+  if (!el) return;
+  el.classList.add('leaving');
+  activeTimers[key] = setTimeout(() => {
+    if (el.parentNode === slot) slot.removeChild(el);
+    activeTimers[key] = null;
+  }, exitMs);
+}
+
+function dismissAll() {
+  dismissSlot(ltSlot, 'chapter', 380);
+  dismissSlot(calloutSlot, 'callout', 340);
+  dismissSlot(slateSlot, 'slate', 300);
+}
+
+function formatChapterLabel(raw) {
+  if (raw === undefined || raw === null) return '';
+  const s = String(raw).trim();
+  if (!s || s === '0') return '';
+  if (/^\d+$/.test(s)) return `CHAPTER ${s.padStart(2, '0')}`;
+  return s.toUpperCase();
+}
+
+function formatTakeLabel(raw) {
+  const s = String(raw ?? '01').trim();
+  if (!s) return 'TAKE 01';
+  if (/^\d+$/.test(s)) return `TAKE ${s.padStart(2, '0')}`;
+  return s.toUpperCase();
+}
+
+/* ── 1. Render Chapter Lower-Third ── */
+function showChapter(opts = {}) {
+  clearTimer('chapter');
+  ltSlot.innerHTML = '';
+
+  const chapterText = formatChapterLabel(opts.chapter ?? opts.eyebrow ?? opts.label);
+  const titleText = String(opts.title ?? 'yashas').trim() || 'yashas';
+  const subText = opts.sub !== undefined
+    ? String(opts.sub ?? '').trim()
+    : (opts.subtitle !== undefined ? String(opts.subtitle ?? '').trim() : '');
+  const sticky = Boolean(opts.sticky);
+  const durationMs = !sticky && Number.isFinite(Number(opts.durationMs)) && Number(opts.durationMs) > 0
+    ? Number(opts.durationMs)
+    : 0;
+
+  const card = document.createElement('aside');
+  card.className = 'lower-third';
+
+  const bar = document.createElement('div');
+  bar.className = 'lt-bar';
+
+  const sweep = document.createElement('div');
+  sweep.className = 'chrome-sweep';
+
+  const content = document.createElement('div');
+  content.className = 'lt-content';
+
+  const eyebrow = document.createElement('div');
+  eyebrow.className = 'lt-eyebrow';
+  if (!chapterText) {
+    eyebrow.hidden = true;
+  } else {
+    const dot = document.createElement('i');
+    const span = document.createElement('span');
+    span.textContent = chapterText;
+    eyebrow.append(dot, span);
+  }
+
+  const title = document.createElement('h1');
+  title.className = 'lt-title';
+  title.textContent = titleText;
+
+  const sub = document.createElement('div');
+  sub.className = 'lt-sub';
+  if (!subText) {
+    sub.hidden = true;
+  } else {
+    sub.textContent = subText;
+  }
+
+  content.append(eyebrow, title, sub);
+
+  const track = document.createElement('div');
+  track.className = 'progress-track';
+  if (durationMs > 0) {
+    const fill = document.createElement('div');
+    fill.className = 'progress-fill draining';
+    fill.style.setProperty('--dur', `${durationMs}ms`);
+    track.appendChild(fill);
+  } else {
+    track.hidden = true;
+  }
+
+  card.append(bar, sweep, content, track);
+  ltSlot.appendChild(card);
+
+  if (durationMs > 0) {
+    activeTimers.chapter = setTimeout(() => {
+      dismissSlot(ltSlot, 'chapter', 380);
+    }, durationMs);
+  }
+}
+
+/* ── 2. Render Floating Callout Pill ── */
+function showCallout(opts = {}) {
+  clearTimer('callout');
+  calloutSlot.innerHTML = '';
+
+  const badgeRaw = String(opts.badge ?? opts.tag ?? opts.label ?? 'NOTE').trim().toUpperCase() || 'NOTE';
+  const msgText = String(opts.text ?? opts.message ?? opts.title ?? '').trim();
+  if (!msgText) return;
+  const subText = String(opts.sub ?? opts.detail ?? opts.url ?? '').trim();
+  const sticky = Boolean(opts.sticky);
+  const durationMs = sticky
+    ? 0
+    : (Number.isFinite(Number(opts.durationMs)) && Number(opts.durationMs) > 0 ? Number(opts.durationMs) : 5500);
+
+  const card = document.createElement('aside');
+  card.className = 'callout-card';
+  card.dataset.badge = badgeRaw;
+
+  const sweep = document.createElement('div');
+  sweep.className = 'chrome-sweep';
+
+  const badge = document.createElement('div');
+  badge.className = 'callout-badge';
+  const dot = document.createElement('i');
+  const bSpan = document.createElement('span');
+  bSpan.textContent = badgeRaw;
+  badge.append(dot, bSpan);
+
+  const body = document.createElement('div');
+  body.className = 'callout-body';
+  const msg = document.createElement('div');
+  msg.className = 'callout-msg';
+  msg.textContent = msgText;
+  body.appendChild(msg);
+
+  if (subText) {
+    const sub = document.createElement('div');
+    sub.className = 'callout-sub';
+    sub.textContent = subText;
+    body.appendChild(sub);
+  }
+
+  const track = document.createElement('div');
+  track.className = 'progress-track';
+  if (durationMs > 0) {
+    const fill = document.createElement('div');
+    fill.className = 'progress-fill draining';
+    fill.style.setProperty('--dur', `${durationMs}ms`);
+    track.appendChild(fill);
+  } else {
+    track.hidden = true;
+  }
+
+  card.append(sweep, badge, body, track);
+  calloutSlot.appendChild(card);
+
+  if (durationMs > 0) {
+    activeTimers.callout = setTimeout(() => {
+      dismissSlot(calloutSlot, 'callout', 340);
+    }, durationMs);
+  }
+}
+
+/* ── 3. Render Editorial Take Slate Marker ── */
+function showSlate(opts = {}) {
+  clearTimer('slate');
+  slateSlot.innerHTML = '';
+
+  const takeText = formatTakeLabel(opts.take ?? opts.number ?? opts.title ?? '01');
+  const timeText = String(opts.elapsed ?? opts.timecode ?? opts.time ?? opts.timestamp ?? '').trim();
+  const noteText = String(opts.note ?? opts.label ?? '').trim();
+  const durationMs = Number.isFinite(Number(opts.durationMs)) && Number(opts.durationMs) > 0
+    ? Number(opts.durationMs)
+    : 2200;
+
+  const card = document.createElement('div');
+  card.className = 'slate-card';
+
+  const topBar = document.createElement('div');
+  topBar.className = 'slate-top-bar';
+
+  const flash = document.createElement('div');
+  flash.className = 'slate-flash';
+
+  const dot = document.createElement('div');
+  dot.className = 'slate-dot';
+
+  const take = document.createElement('div');
+  take.className = 'slate-take';
+  take.textContent = takeText;
+
+  const sep = document.createElement('div');
+  sep.className = 'slate-sep';
+  if (!timeText) sep.hidden = true;
+
+  const time = document.createElement('div');
+  time.className = 'slate-time';
+  if (timeText) time.textContent = timeText;
+  else time.hidden = true;
+
+  const note = document.createElement('div');
+  note.className = 'slate-note';
+  if (noteText) note.textContent = noteText;
+  else note.hidden = true;
+
+  card.append(topBar, flash, dot, take, sep, time, note);
+  slateSlot.appendChild(card);
+
+  activeTimers.slate = setTimeout(() => {
+    dismissSlot(slateSlot, 'slate', 300);
+  }, durationMs);
+}
+
+/* ── Trigger Dispatcher ── */
+function handleTrigger(trigger) {
+  if (!trigger || typeof trigger !== 'object') return;
+  const kind = String(trigger.kind || '').toLowerCase();
+  if (kind === 'chapter') {
+    showChapter({
+      chapter: trigger.chapter ?? trigger.eyebrow ?? trigger.label,
+      title: trigger.title,
+      sub: trigger.sub ?? trigger.subtitle,
+      durationMs: trigger.sticky ? 0 : (trigger.durationMs ?? 6500),
+      sticky: Boolean(trigger.sticky),
+    });
+  } else if (kind === 'callout') {
+    showCallout({
+      badge: trigger.badge ?? trigger.tag ?? trigger.label ?? 'NOTE',
+      text: trigger.text ?? trigger.message ?? trigger.title,
+      sub: trigger.sub ?? trigger.detail ?? trigger.url,
+      durationMs: trigger.sticky ? 0 : (trigger.durationMs ?? 5500),
+      sticky: Boolean(trigger.sticky),
+    });
+  } else if (kind === 'slate') {
+    showSlate({
+      take: trigger.take ?? trigger.number ?? trigger.title,
+      elapsed: trigger.elapsed ?? trigger.timecode ?? trigger.time,
+      note: trigger.note ?? trigger.label,
+      durationMs: trigger.durationMs ?? 2200,
+    });
+  } else if (kind === 'clear') {
+    dismissAll();
+  }
+}
+
+/* ── Live Deck Polling (/api/recording every 400ms) ── */
+let initialSeq = null;
+let lastSeq = null;
+let pollInFlight = false;
+
+function parseFiredAt(raw) {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+  if (typeof raw === 'string' && raw.trim()) {
+    const n = Number(raw);
+    if (Number.isFinite(n)) return n;
+    const parsed = Date.parse(raw);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return NaN;
+}
+
+function isFreshTrigger(firedAtRaw) {
+  const ms = parseFiredAt(firedAtRaw);
+  if (!Number.isFinite(ms)) return false;
+  const age = Date.now() - ms;
+  return age >= -5000 && age <= 1500;
+}
+
+async function pollRecording() {
+  if (pollInFlight) return;
+  pollInFlight = true;
+  try {
+    const res = await fetch('/api/recording', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const seq = Number(data?.triggerSeq ?? 0);
+    const trigger = data?.trigger || null;
+    const firedAt = trigger?.firedAt ?? data?.firedAt;
+
+    if (initialSeq === null) {
+      initialSeq = seq;
+      lastSeq = seq;
+      if (seq > 0 && trigger && isFreshTrigger(firedAt)) {
+        handleTrigger(trigger);
+      }
+      return;
+    }
+
+    if (seq > lastSeq) {
+      lastSeq = seq;
+      if (trigger) handleTrigger(trigger);
+    } else if (seq < lastSeq) {
+      // Server restarted cleanly
+      initialSeq = seq;
+      lastSeq = seq;
+      if (seq > 0 && trigger && isFreshTrigger(firedAt)) {
+        handleTrigger(trigger);
+      }
+    }
+  } catch {
+    // Silent retry on transient network / server restart
+  } finally {
+    pollInFlight = false;
+  }
+}
+
+/* ── Boot Mode Selection ── */
+if (isStatic || isPreview) {
+  const kind = (qs.get('kind') || 'chapter').toLowerCase();
+  const autohideSec = qs.has('autohide') ? Number(qs.get('autohide')) : 0;
+  const durationMs = Number.isFinite(autohideSec) && autohideSec > 0 ? Math.round(autohideSec * 1000) : 0;
+  const sticky = qs.get('sticky') === '1' || durationMs === 0;
+
+  if (kind === 'callout') {
+    showCallout({
+      badge: qs.get('badge') || 'NOTE',
+      text: qs.get('text') || qs.get('title') || 'Check the repo link in the description',
+      sub: qs.get('sub') || '',
+      durationMs: durationMs || (isPreview ? 0 : 5500),
+      sticky,
+    });
+  } else if (kind === 'slate') {
+    showSlate({
+      take: qs.get('take') || '02',
+      elapsed: qs.get('elapsed') || '01:24',
+      note: qs.get('note') || '',
+      durationMs: durationMs || 2200,
+    });
+  } else {
+    showChapter({
+      chapter: qs.has('chapter') ? qs.get('chapter') : '01',
+      title: qs.has('title') ? qs.get('title') : 'yashas',
+      sub: qs.has('sub') ? qs.get('sub') : 'yash0.in · @yvm204',
+      durationMs,
+      sticky,
+    });
+  }
+
+  // In bare ?preview=1 mode (without explicit static params), also listen for live triggers
+  if (isPreview && !isStatic) {
+    pollRecording();
+    setInterval(pollRecording, 400);
+  }
+} else {
+  // Live Deck Mode: starts 100% empty & transparent
+  pollRecording();
+  setInterval(pollRecording, 400);
+}
+</script>
+</body>
+</html>

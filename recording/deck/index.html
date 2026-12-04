@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>yashas · recording deck</title>
+<style>
+@font-face{font-family:"Geist Pixel";src:url("../assets/fonts/GeistPixel.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Geist;src:url("../assets/fonts/Geist.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("../assets/fonts/GeistMono.woff2") format("woff2");font-weight:100 900;font-display:swap}
+
+:root{
+  --bg:#0b0b0c;
+  --surface:#111114;
+  --surface-2:#16161b;
+  --surface-3:#1c1c22;
+  --ink:#f2f1ec;
+  --ink-2:#d6d3cc;
+  --mute:#9d9890;
+  --faint:#68635c;
+  --line:#f2f1ec14;
+  --line-2:#f2f1ec26;
+  --line-3:#f2f1ec3d;
+  --accent:#ef5a00;
+  --accent-2:#ff8a3d;
+  --accent-dim:#ef5a0024;
+  --accent-glow:#ef5a0055;
+  --ok:#34d399;
+  --ok-dim:#34d39922;
+  --danger:#f87171;
+  --danger-dim:#f871711f;
+  --sans:Geist,ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,monospace;
+  --pixel:"Geist Pixel","Geist Mono",ui-monospace,monospace;
+  --r-sm:8px;
+  --r-md:12px;
+  --r-lg:14px;
+}
+
+*{box-sizing:border-box}
+html,body{
+  margin:0;min-height:100%;
+  background:var(--bg);color:var(--ink);
+  font-family:var(--sans);font-size:14px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+
+body{
+  background-image:
+    radial-gradient(62% 38% at 50% -6%, #ef5a001c 0%, transparent 70%),
+    radial-gradient(30% 25% at 88% 4%, #ff8a3d10 0%, transparent 72%),
+    radial-gradient(#f2f1ec08 1px, transparent 1px);
+  background-size:100% 100%, 100% 100%, 24px 24px;
+  background-attachment:fixed;
+}
+
+/* ── Studio Header ────────────────────────────────────── */
+.header{
+  position:sticky;top:0;z-index:40;
+  background:#0b0b0ce6;
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+.header-inner{
+  max-width:1360px;margin:0 auto;
+  padding:12px 24px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:16px;flex-wrap:wrap;
+}
+
+.brand-group{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:9px;user-select:none}
+.brand-name{
+  font:400 26px/1 var(--pixel);letter-spacing:-.02em;color:var(--ink);
+}
+.brand-sep{color:var(--faint);font:500 14px/1 var(--mono)}
+.brand-sub{
+  font:500 12px/1 var(--mono);letter-spacing:.12em;
+  text-transform:uppercase;color:var(--mute);
+}
+
+.conn-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:6px 11px;border-radius:999px;
+  border:1px solid var(--line-2);background:var(--surface);
+  font:500 11px/1 var(--mono);letter-spacing:.06em;
+  color:var(--ink-2);
+  transition:border-color .2s,color .2s;
+}
+.conn-pill .dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--faint);
+  transition:background .2s,box-shadow .2s;
+}
+.conn-pill.online{border-color:#34d39940;color:#c9f7e5}
+.conn-pill.online .dot{background:var(--ok);box-shadow:0 0 0 3px var(--ok-dim)}
+.conn-pill.offline{border-color:#f8717148;color:#fecaca}
+.conn-pill.offline .dot{background:var(--danger);box-shadow:0 0 0 3px var(--danger-dim)}
+
+/* Hardware-inspired transport modules */
+.transport-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+.module{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:6px 8px 6px 12px;
+  border-radius:10px;
+  background:var(--surface);
+  border:1px solid var(--line-2);
+  box-shadow:inset 0 1px 0 #ffffff08;
+}
+.rec-led{
+  width:8px;height:8px;border-radius:50%;
+  background:#3f3f46;flex-shrink:0;
+  transition:background .2s,box-shadow .2s;
+}
+.module.running .rec-led{
+  background:var(--accent);
+  box-shadow:0 0 10px var(--accent), 0 0 0 3px var(--accent-dim);
+  animation:pulse-led 1.4s ease-in-out infinite;
+}
+@keyframes pulse-led{
+  0%,100%{opacity:1}
+  50%{opacity:.4}
+}
+
+.timer-readout{
+  font:500 17px/1 var(--mono);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.04em;color:var(--ink);
+  min-width:86px;
+}
+.module.running .timer-readout{color:#fff}
+
+.take-readout{
+  display:flex;align-items:center;gap:6px;
+  font:600 12px/1 var(--mono);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent-2);
+  padding-right:2px;
+}
+.take-readout span{font-variant-numeric:tabular-nums}
+
+/* ── Buttons ──────────────────────────────────────────── */
+button{
+  font-family:inherit;font-size:13px;font-weight:500;
+  color:var(--ink);background:var(--surface-2);
+  border:1px solid var(--line-2);border-radius:var(--r-sm);
+  padding:7px 12px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:background .14s,border-color .14s,transform .08s,box-shadow .16s,color .14s;
+  user-select:none;white-space:nowrap;
+}
+button:hover{background:var(--surface-3);border-color:var(--line-3)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+
+.btn-sm{padding:5px 9px;font-size:12px;border-radius:7px}
+.btn-xs{padding:4px 7px;font-size:11px;border-radius:6px;font-family:var(--mono)}
+.btn-icon{padding:5px 7px;min-width:26px;font-family:var(--mono);font-size:12px}
+
+.btn-ember{
+  background:linear-gradient(180deg, #f56812 0%, #ef5a00 100%);
+  border-color:#ff8a3d80;
+  color:#fff;font-weight:600;
+  box-shadow:0 1px 0 #ffffff2a inset, 0 6px 20px -6px var(--accent-glow);
+}
+.btn-ember:hover{
+  background:linear-gradient(180deg, #ff7420 0%, #f5620a 100%);
+  border-color:#ff9e5e;
+  box-shadow:0 1px 0 #ffffff33 inset, 0 8px 24px -4px #ef5a0075;
+}
+
+.btn-ghost{
+  background:transparent;border-color:var(--line);color:var(--mute);
+}
+.btn-ghost:hover{background:#ffffff08;border-color:var(--line-2);color:var(--ink)}
+
+.btn-danger-ghost{
+  background:transparent;border-color:var(--line);color:var(--mute);
+}
+.btn-danger-ghost:hover{
+  background:var(--danger-dim);border-color:#f8717155;color:#fecaca;
+}
+
+/* ── Workspace Layout ─────────────────────────────────── */
+.main{
+  max-width:1360px;margin:0 auto;
+  padding:22px 24px 92px;
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) minmax(0, 1.08fr);
+  gap:18px;
+  align-items:start;
+}
+@media (max-width:980px){
+  .main{grid-template-columns:1fr;padding:16px 16px 104px}
+  .header-inner{padding:12px 16px}
+}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+/* ── Studio Cards ─────────────────────────────────────── */
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r-lg);
+  box-shadow:0 16px 40px -24px #000000cc, inset 0 1px 0 #ffffff09;
+  overflow:hidden;
+}
+.card-head{
+  padding:14px 18px;
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:linear-gradient(180deg, #ffffff04 0%, transparent 100%);
+}
+.card-title{
+  display:flex;align-items:center;gap:9px;
+  font:600 11px/1 var(--mono);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-2);
+}
+.card-title .sq{
+  width:7px;height:7px;border-radius:2px;
+  background:var(--accent);box-shadow:0 0 8px var(--accent-glow);
+}
+.card-body{padding:18px;display:flex;flex-direction:column;gap:14px}
+
+.sync-meta{display:flex;align-items:center;gap:10px}
+.save-badge{
+  font:500 11px/1 var(--mono);color:var(--faint);
+  letter-spacing:.04em;
+}
+.save-badge.saved{color:var(--ok)}
+.save-badge.saving{color:var(--accent-2)}
+
+/* ── Form Controls ────────────────────────────────────── */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field-row-ch{display:grid;grid-template-columns:86px 1fr;gap:12px}
+@media (max-width:540px){
+  .field-row,.field-row-ch{grid-template-columns:1fr}
+}
+
+label.lbl{
+  font:500 11px/1 var(--mono);letter-spacing:.09em;
+  text-transform:uppercase;color:var(--mute);
+  display:flex;align-items:center;justify-content:space-between;
+}
+label.lbl small{color:var(--faint);font-weight:400;text-transform:none;letter-spacing:0}
+
+input[type="text"], textarea{
+  width:100%;
+  background:#0c0c0f;
+  border:1px solid var(--line-2);
+  border-radius:var(--r-sm);
+  padding:9px 12px;
+  color:var(--ink);
+  font-family:var(--sans);font-size:13.5px;
+  transition:border-color .15s,box-shadow .15s,background .15s;
+}
+input.mono{font-family:var(--mono);font-size:13px}
+input::placeholder{color:var(--faint)}
+input:hover{border-color:var(--line-3)}
+input:focus{
+  outline:none;
+  border-color:var(--accent-2);
+  box-shadow:0 0 0 3px var(--accent-dim);
+  background:#0e0e12;
+}
+
+/* ── Chips & Segmented Controls ───────────────────────── */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  padding:5px 10px;border-radius:7px;
+  background:#0d0d10;border:1px solid var(--line-2);
+  font:500 11px/1 var(--mono);letter-spacing:.08em;
+  text-transform:uppercase;color:var(--mute);
+  cursor:pointer;
+}
+.chip:hover{color:var(--ink);border-color:var(--line-3);background:var(--surface-2)}
+.chip.active{
+  background:var(--accent-dim);
+  border-color:#ef5a0088;
+  color:var(--accent-2);
+  box-shadow:inset 0 0 0 1px #ef5a0022;
+}
+
+.seg{
+  display:inline-flex;padding:3px;border-radius:9px;
+  background:#0c0c0f;border:1px solid var(--line-2);gap:2px;
+}
+.seg button{
+  border:1px solid transparent;background:transparent;
+  color:var(--mute);padding:5px 10px;border-radius:6px;
+  font:500 11.5px/1 var(--mono);letter-spacing:.04em;
+}
+.seg button:hover{color:var(--ink);background:#ffffff07}
+.seg button.active{
+  background:var(--surface-3);border-color:var(--line-2);
+  color:var(--ink);box-shadow:0 1px 2px #00000066;
+}
+.seg button.active.ember{
+  background:var(--accent-dim);border-color:#ef5a0070;color:var(--accent-2);
+}
+
+.action-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.action-row .spacer{flex:1}
+
+/* ── Chapter Queue / YouTube Chapters ─────────────────── */
+.divider{height:1px;background:var(--line);margin:4px 0}
+
+.queue-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.queue-title{
+  display:flex;align-items:center;gap:8px;
+  font:600 11px/1 var(--mono);letter-spacing:.12em;
+  text-transform:uppercase;color:var(--mute);
+}
+.count-pill{
+  padding:2px 7px;border-radius:999px;
+  background:var(--surface-3);border:1px solid var(--line-2);
+  font:500 11px/1.2 var(--mono);color:var(--ink-2);
+}
+
+.timeline{
+  display:flex;flex-direction:column;gap:6px;
+  max-height:310px;overflow-y:auto;
+  padding-right:2px;
+}
+.timeline::-webkit-scrollbar{width:6px}
+.timeline::-webkit-scrollbar-thumb{background:#ffffff1a;border-radius:999px}
+
+.timeline-empty{
+  padding:22px 16px;text-align:center;
+  border:1px dashed var(--line-2);border-radius:10px;
+  color:var(--faint);font:400 12.5px/1.5 var(--mono);
+}
+
+.ch-item{
+  display:grid;
+  grid-template-columns:68px minmax(0,1fr) auto;
+  align-items:center;gap:10px;
+  padding:8px 10px;border-radius:9px;
+  background:#0d0d10;border:1px solid var(--line);
+  transition:border-color .15s,background .15s;
+}
+.ch-item:hover{border-color:var(--line-2);background:#121216}
+.ch-item.fired{border-color:#ef5a0055}
+
+.ch-ts{
+  width:68px;padding:4px 6px !important;
+  font:500 12px/1 var(--mono) !important;
+  text-align:center;color:var(--accent-2) !important;
+  background:#141418 !important;border-color:var(--line) !important;
+  font-variant-numeric:tabular-nums;
+}
+.ch-info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ch-info-top{display:flex;align-items:center;gap:7px;min-width:0}
+.ch-num{
+  font:600 10.5px/1 var(--mono);color:var(--faint);
+  background:#ffffff08;border:1px solid var(--line);
+  padding:2px 5px;border-radius:4px;flex-shrink:0;
+}
+.ch-name{
+  font:500 13px/1.25 var(--sans);color:var(--ink);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.ch-sub{
+  font:400 11.5px/1.2 var(--mono);color:var(--faint);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.ch-actions{display:flex;align-items:center;gap:4px}
+
+/* ── Callout Presets ──────────────────────────────────── */
+.callout-input-row{display:flex;gap:8px;align-items:stretch}
+.callout-input-row input{flex:1}
+
+.preset-grid{display:flex;flex-wrap:wrap;gap:7px}
+.preset-pill{
+  padding:7px 11px;border-radius:999px;
+  background:#0d0d10;border:1px solid var(--line-2);
+  font:500 12px/1 var(--sans);color:var(--ink-2);
+  display:inline-flex;align-items:center;gap:7px;
+}
+.preset-pill .p-tag{
+  font:600 9.5px/1 var(--mono);letter-spacing:.08em;
+  color:var(--accent-2);background:var(--accent-dim);
+  padding:3px 5px;border-radius:4px;
+}
+.preset-pill:hover{
+  border-color:#ef5a0077;background:#161210;color:#fff;
+}
+
+/* ── Bottom Overlay Preview Bar ───────────────────────── */
+.preview-dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:35;
+  background:#0b0b0ceb;
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);
+}
+.preview-dock-inner{
+  max-width:1360px;margin:0 auto;
+  padding:10px 24px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:14px;flex-wrap:wrap;
+}
+.dock-label{
+  font:600 10.5px/1 var(--mono);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--faint);
+  display:flex;align-items:center;gap:8px;
+}
+.dock-links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dock-link{
+  text-decoration:none;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 11px;border-radius:8px;
+  background:var(--surface);border:1px solid var(--line-2);
+  color:var(--ink-2);font:500 12px/1 var(--mono);
+  transition:border-color .14s,color .14s,background .14s;
+}
+.dock-link:hover{
+  border-color:#ef5a0088;color:#fff;background:#171311;
+}
+.dock-link svg{width:12px;height:12px;opacity:.65}
+.dock-link:hover svg{opacity:1;color:var(--accent-2)}
+
+/* ── Live Toast ───────────────────────────────────────── */
+.toast{
+  position:fixed;right:22px;bottom:66px;z-index:60;
+  padding:10px 14px;border-radius:10px;
+  background:#151519f2;border:1px solid #ef5a0066;
+  box-shadow:0 16px 40px #000000aa, 0 0 0 1px #ffffff0a inset;
+  font:500 12px/1.2 var(--mono);color:var(--ink);
+  display:flex;align-items:center;gap:9px;
+  opacity:0;transform:translateY(10px);pointer-events:none;
+  transition:opacity .2s ease,transform .22s cubic-bezier(.16,1,.3,1);
+}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast .t-dot{width:7px;height:7px;border-radius:2px;background:var(--accent)}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="brand-group">
+      <div class="brand">
+        <span class="brand-name">yashas</span>
+        <span class="brand-sep">·</span>
+        <span class="brand-sub">recording deck</span>
+      </div>
+      <div class="conn-pill" id="conn-pill">
+        <i class="dot"></i>
+        <span id="conn-text">connecting…</span>
+      </div>
+    </div>
+
+    <div class="transport-bar">
+      <div class="module" id="timer-module">
+        <i class="rec-led"></i>
+        <span class="timer-readout" id="timer-display">00:00:00</span>
+        <button class="btn-sm" id="timer-toggle" type="button">Start</button>
+        <button class="btn-sm btn-ghost" id="timer-reset" type="button" title="Reset session timer">Reset</button>
+      </div>
+
+      <div class="module">
+        <div class="take-readout">
+          <span id="take-label">TAKE 01</span>
+        </div>
+        <button class="btn-icon btn-ghost" id="take-dec" type="button" title="Decrement take">−</button>
+        <button class="btn-sm btn-ember" id="take-slate" type="button" title="Increment take & flash slate marker on-screen">+1 &amp; Fire Slate</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <!-- LEFT COLUMN: Metadata + Callouts -->
+  <div class="col">
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title"><i class="sq"></i>Video Metadata</div>
+        <div class="sync-meta">
+          <span class="save-badge" id="save-badge">ready</span>
+          <button class="btn-sm btn-ember" id="sync-btn" type="button">Sync Overlays</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label class="lbl" for="meta-title">Video Title <small>Intro &amp; Split</small></label>
+          <input id="meta-title" type="text" placeholder="building in public" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="meta-subtitle">Subtitle</label>
+          <input id="meta-subtitle" type="text" placeholder="a closer look at what we're shipping next" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="meta-tag">Category Tag</label>
+          <div class="chips" id="tag-chips">
+            <button type="button" class="chip" data-tag="DEVLOG">DEVLOG</button>
+            <button type="button" class="chip" data-tag="TUTORIAL">TUTORIAL</button>
+            <button type="button" class="chip" data-tag="DEEP DIVE">DEEP DIVE</button>
+            <button type="button" class="chip" data-tag="DEMO">DEMO</button>
+            <button type="button" class="chip" data-tag="LAUNCH">LAUNCH</button>
+          </div>
+          <input id="meta-tag" class="mono" type="text" placeholder="DEVLOG" autocomplete="off" style="margin-top:4px" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="lbl" for="meta-episode">Episode #</label>
+            <input id="meta-episode" class="mono" type="text" placeholder="01" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label class="lbl" for="meta-topic">Talking Head Topic / Handle</label>
+            <input id="meta-topic" class="mono" type="text" placeholder="@yvm204" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="lbl" for="meta-outro-title">Outro Headline</label>
+            <input id="meta-outro-title" type="text" placeholder="thanks for watching" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label class="lbl" for="meta-outro-sub">Outro Subtext</label>
+            <input id="meta-outro-sub" type="text" placeholder="subscribe &amp; catch the next build" autocomplete="off" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title"><i class="sq"></i>Quick Callout / Toast Triggers</div>
+        <div class="seg" id="callout-labels" role="group" aria-label="Callout label">
+          <button type="button" class="active ember" data-label="NOTE">NOTE</button>
+          <button type="button" data-label="LINK">LINK</button>
+          <button type="button" data-label="TIP">TIP</button>
+          <button type="button" data-label="CODE">CODE</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="callout-input-row">
+          <input id="callout-text" type="text" placeholder="Type a callout message and press Enter…" autocomplete="off" />
+          <button class="btn-ember" id="callout-fire" type="button">Fire Callout</button>
+        </div>
+
+        <div class="field">
+          <label class="lbl">1-Click Presets</label>
+          <div class="preset-grid" id="callout-presets">
+            <button type="button" class="preset-pill" data-label="LINK" data-text="Link in description">
+              <span class="p-tag">LINK</span>Link in description
+            </button>
+            <button type="button" class="preset-pill" data-label="NOTE" data-text="Subscribe for more">
+              <span class="p-tag">NOTE</span>Subscribe for more
+            </button>
+            <button type="button" class="preset-pill" data-label="CODE" data-text="github.com/YashasVM">
+              <span class="p-tag">CODE</span>github.com/YashasVM
+            </button>
+            <button type="button" class="preset-pill" data-label="LINK" data-text="yash0.in">
+              <span class="p-tag">LINK</span>yash0.in
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- RIGHT COLUMN: Chapter Launcher + YouTube Chapters -->
+  <div class="col">
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title"><i class="sq"></i>Chapter &amp; Lower-Third Launcher</div>
+        <div class="seg" id="ch-duration" role="group" aria-label="Display duration">
+          <button type="button" data-ms="5000" data-sticky="false">5s</button>
+          <button type="button" class="active ember" data-ms="7000" data-sticky="false">7s</button>
+          <button type="button" data-ms="0" data-sticky="true">Sticky</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="field-row-ch">
+          <div class="field">
+            <label class="lbl" for="ch-num">Chapter #</label>
+            <input id="ch-num" class="mono" type="text" value="01" placeholder="01" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label class="lbl" for="ch-title">Chapter Title <small>Ctrl+Enter to fire</small></label>
+            <input id="ch-title" type="text" placeholder="The Problem" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="ch-sub">Subtitle</label>
+          <input id="ch-sub" type="text" placeholder="why we rebuilt it" autocomplete="off" />
+        </div>
+
+        <div class="action-row">
+          <button class="btn-ember" id="ch-fire" type="button">Fire Lower-Third</button>
+          <button id="ch-queue-add" type="button">+ Add to Queue</button>
+          <div class="spacer"></div>
+          <button class="btn-danger-ghost" id="ch-clear-overlay" type="button">Clear</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="queue-head">
+          <div class="queue-title">
+            Chapter Timeline
+            <span class="count-pill" id="ch-count">0</span>
+          </div>
+          <div class="action-row">
+            <button class="btn-xs btn-ghost" id="ch-clear-list" type="button">Clear List</button>
+            <button class="btn-sm" id="copy-yt-btn" type="button">Copy YouTube Chapters</button>
+          </div>
+        </div>
+
+        <div class="timeline" id="timeline"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="preview-dock">
+  <div class="preview-dock-inner">
+    <div class="dock-label">
+      <i class="sq" style="width:6px;height:6px;border-radius:2px;background:var(--accent);display:inline-block"></i>
+      Overlay Previews
+    </div>
+    <nav class="dock-links" aria-label="Overlay previews">
+      <a class="dock-link" href="../intro/?preview=1" target="_blank" rel="noopener">
+        Intro
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h7v7M13 3L6 10"/></svg>
+      </a>
+      <a class="dock-link" href="../talking-head/?preview=1" target="_blank" rel="noopener">
+        Talking Head
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h7v7M13 3L6 10"/></svg>
+      </a>
+      <a class="dock-link" href="../lower-third/?preview=1" target="_blank" rel="noopener">
+        Lower Third
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h7v7M13 3L6 10"/></svg>
+      </a>
+      <a class="dock-link" href="../split/?preview=1" target="_blank" rel="noopener">
+        Studio Split
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h7v7M13 3L6 10"/></svg>
+      </a>
+      <a class="dock-link" href="../outro/?preview=1" target="_blank" rel="noopener">
+        Outro
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h7v7M13 3L6 10"/></svg>
+      </a>
+    </nav>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <i class="t-dot"></i>
+  <span id="toast-text">Ready</span>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  /* ── Toast helper ─────────────────────────────────── */
+  let toastTimer = null;
+  function showToast(msg) {
+    $('toast-text').textContent = msg;
+    $('toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2600);
+  }
+
+  /* ── Connection Pill ──────────────────────────────── */
+  const portLabel = location.port ? `:${location.port}` : ':8799';
+  async function checkHealth() {
+    const pill = $('conn-pill');
+    const txt = $('conn-text');
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      pill.classList.add('online');
+      pill.classList.remove('offline');
+      txt.textContent = `connected · :${data.port || location.port || 8799}`;
+    } catch {
+      pill.classList.remove('online');
+      pill.classList.add('offline');
+      txt.textContent = `offline · ${portLabel}`;
+    }
+  }
+  checkHealth();
+  setInterval(checkHealth, 5000);
+
+  /* ── API Helpers ──────────────────────────────────── */
+  async function postRecording(payload) {
+    const res = await fetch('/api/recording', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  /* ── Session Timer ────────────────────────────────── */
+  let timerRunning = false;
+  let elapsedMs = 0;
+  let startedAt = 0;
+  let rafId = null;
+
+  function getElapsedMs() {
+    return timerRunning ? elapsedMs + (Date.now() - startedAt) : elapsedMs;
+  }
+
+  function formatHMS(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function formatYouTubeTs(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function renderTimer() {
+    $('timer-display').textContent = formatHMS(getElapsedMs());
+    if (timerRunning) rafId = requestAnimationFrame(renderTimer);
+  }
+
+  $('timer-toggle').addEventListener('click', () => {
+    if (timerRunning) {
+      elapsedMs += Date.now() - startedAt;
+      timerRunning = false;
+      cancelAnimationFrame(rafId);
+      $('timer-module').classList.remove('running');
+      $('timer-toggle').textContent = 'Start';
+    } else {
+      startedAt = Date.now();
+      timerRunning = true;
+      $('timer-module').classList.add('running');
+      $('timer-toggle').textContent = 'Pause';
+      renderTimer();
+    }
+  });
+
+  $('timer-reset').addEventListener('click', () => {
+    timerRunning = false;
+    elapsedMs = 0;
+    cancelAnimationFrame(rafId);
+    $('timer-module').classList.remove('running');
+    $('timer-toggle').textContent = 'Start';
+    $('timer-display').textContent = '00:00:00';
+    showToast('Session timer reset');
+  });
+
+  /* ── Take Counter & Slate Trigger ─────────────────── */
+  const TAKE_KEY = 'obs_recording_deck_take_v1';
+  let takeNum = Math.max(1, Number(localStorage.getItem(TAKE_KEY)) || 1);
+
+  function renderTake() {
+    $('take-label').textContent = `TAKE ${String(takeNum).padStart(2, '0')}`;
+    localStorage.setItem(TAKE_KEY, String(takeNum));
+  }
+  renderTake();
+
+  $('take-dec').addEventListener('click', () => {
+    if (takeNum > 1) {
+      takeNum -= 1;
+      renderTake();
+    }
+  });
+
+  $('take-slate').addEventListener('click', async () => {
+    takeNum += 1;
+    renderTake();
+    const label = `TAKE ${String(takeNum).padStart(2, '0')}`;
+    const timecode = formatYouTubeTs(getElapsedMs());
+    try {
+      const state = await postRecording({
+        trigger: {
+          kind: 'slate',
+          take: takeNum,
+          label,
+          timecode,
+          durationMs: 2200,
+        },
+      });
+      showToast(`#${state.triggerSeq} · Fired ${label} (${timecode})`);
+    } catch {
+      showToast('Failed to fire slate — server offline?');
+    }
+  });
+
+  /* ── Video Metadata Card ──────────────────────────── */
+  const metaInputs = {
+    title: $('meta-title'),
+    subtitle: $('meta-subtitle'),
+    tag: $('meta-tag'),
+    episode: $('meta-episode'),
+    topic: $('meta-topic'),
+    outroTitle: $('meta-outro-title'),
+    outroSub: $('meta-outro-sub'),
+  };
+
+  function syncTagChips() {
+    const val = metaInputs.tag.value.trim().toUpperCase();
+    document.querySelectorAll('#tag-chips .chip').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.tag === val);
+    });
+  }
+
+  function readMetaPayload() {
+    return {
+      title: metaInputs.title.value,
+      subtitle: metaInputs.subtitle.value,
+      tag: metaInputs.tag.value.trim().toUpperCase(),
+      episode: metaInputs.episode.value.trim(),
+      topic: metaInputs.topic.value.trim(),
+      outroTitle: metaInputs.outroTitle.value,
+      outroSub: metaInputs.outroSub.value,
+    };
+  }
+
+  let saveTimer = null;
+  async function saveMetadata(explicit = false) {
+    const badge = $('save-badge');
+    badge.textContent = 'saving…';
+    badge.className = 'save-badge saving';
+    try {
+      await postRecording(readMetaPayload());
+      badge.textContent = 'synced';
+      badge.className = 'save-badge saved';
+      if (explicit) showToast('Overlays synced');
+    } catch {
+      badge.textContent = 'error';
+      badge.className = 'save-badge';
+      if (explicit) showToast('Sync failed — check server');
+    }
+  }
+
+  function scheduleAutoSave() {
+    const badge = $('save-badge');
+    badge.textContent = 'unsaved';
+    badge.className = 'save-badge';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveMetadata(false), 450);
+  }
+
+  Object.values(metaInputs).forEach((el) => {
+    el.addEventListener('input', () => {
+      if (el === metaInputs.tag) syncTagChips();
+      scheduleAutoSave();
+    });
+  });
+
+  $('tag-chips').addEventListener('click', (e) => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    metaInputs.tag.value = btn.dataset.tag;
+    syncTagChips();
+    saveMetadata(false);
+  });
+
+  $('sync-btn').addEventListener('click', () => {
+    clearTimeout(saveTimer);
+    saveMetadata(true);
+  });
+
+  async function hydrateMetadata() {
+    try {
+      const res = await fetch('/api/recording', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      for (const [k, el] of Object.entries(metaInputs)) {
+        if (typeof data[k] === 'string') el.value = data[k];
+      }
+      syncTagChips();
+      $('save-badge').textContent = 'synced';
+      $('save-badge').className = 'save-badge saved';
+    } catch {}
+  }
+  hydrateMetadata();
+
+  /* ── Chapter & Lower-Third Launcher + Timeline ────── */
+  const CHAPTERS_KEY = 'obs_recording_deck_chapters_v1';
+  let durationMs = 7000;
+  let isSticky = false;
+  let chapters = [];
+
+  try {
+    const raw = JSON.parse(localStorage.getItem(CHAPTERS_KEY) || '[]');
+    if (Array.isArray(raw)) chapters = raw;
+  } catch {}
+
+  function persistChapters() {
+    localStorage.setItem(CHAPTERS_KEY, JSON.stringify(chapters));
+  }
+
+  function nextChapterNumStr(current) {
+    const n = parseInt(String(current || '').replace(/\D+/g, ''), 10);
+    if (!Number.isFinite(n)) return '01';
+    return String(n + 1).padStart(2, '0');
+  }
+
+  $('ch-duration').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    document.querySelectorAll('#ch-duration button').forEach((b) => b.classList.remove('active', 'ember'));
+    btn.classList.add('active', 'ember');
+    durationMs = Number(btn.dataset.ms) || 0;
+    isSticky = btn.dataset.sticky === 'true';
+  });
+
+  function renderTimeline() {
+    const list = $('timeline');
+    $('ch-count').textContent = String(chapters.length);
+    if (chapters.length === 0) {
+      list.innerHTML = `<div class="timeline-empty">No chapters logged yet.<br>Fire a lower-third while the timer is running, or click <strong>+ Add to Queue</strong>.</div>`;
+      return;
+    }
+    list.innerHTML = '';
+    chapters.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'ch-item' + (item.fired ? ' fired' : '');
+
+      const ts = document.createElement('input');
+      ts.type = 'text';
+      ts.className = 'ch-ts';
+      ts.value = item.timestamp || '00:00';
+      ts.title = 'Edit YouTube timestamp (MM:SS)';
+      ts.addEventListener('change', () => {
+        chapters[idx].timestamp = ts.value.trim() || '00:00';
+        persistChapters();
+      });
+
+      const info = document.createElement('div');
+      info.className = 'ch-info';
+      const top = document.createElement('div');
+      top.className = 'ch-info-top';
+      if (item.chapter) {
+        const num = document.createElement('span');
+        num.className = 'ch-num';
+        num.textContent = item.chapter;
+        top.appendChild(num);
+      }
+      const name = document.createElement('span');
+      name.className = 'ch-name';
+      name.textContent = item.title || 'Untitled';
+      top.appendChild(name);
+      info.appendChild(top);
+
+      if (item.sub) {
+        const sub = document.createElement('div');
+        sub.className = 'ch-sub';
+        sub.textContent = item.sub;
+        info.appendChild(sub);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'ch-actions';
+
+      const fireBtn = document.createElement('button');
+      fireBtn.type = 'button';
+      fireBtn.className = 'btn-xs btn-ember';
+      fireBtn.textContent = 'Fire';
+      fireBtn.title = 'Fire this chapter on-screen now';
+      fireBtn.addEventListener('click', async () => {
+        if (timerRunning) {
+          chapters[idx].timestamp = formatYouTubeTs(getElapsedMs());
+        }
+        chapters[idx].fired = true;
+        persistChapters();
+        renderTimeline();
+        await fireChapterPayload({
+          chapter: item.chapter,
+          title: item.title,
+          sub: item.sub,
+        }, false);
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-xs btn-danger-ghost';
+      delBtn.textContent = '×';
+      delBtn.title = 'Remove chapter';
+      delBtn.addEventListener('click', () => {
+        chapters.splice(idx, 1);
+        persistChapters();
+        renderTimeline();
+      });
+
+      actions.append(fireBtn, delBtn);
+      row.append(ts, info, actions);
+      list.appendChild(row);
+    });
+  }
+  renderTimeline();
+
+  async function fireChapterPayload({ chapter, title, sub }, logIfRunning = true) {
+    const cleanTitle = (title || '').trim();
+    if (!cleanTitle) {
+      showToast('Enter a chapter title first');
+      $('ch-title').focus();
+      return;
+    }
+    const cleanChapter = (chapter || '').trim();
+    const cleanSub = (sub || '').trim();
+    try {
+      const state = await postRecording({
+        trigger: {
+          kind: 'chapter',
+          chapter: cleanChapter,
+          title: cleanTitle,
+          sub: cleanSub,
+          durationMs: isSticky ? 0 : durationMs,
+          sticky: isSticky,
+        },
+      });
+      if (logIfRunning && timerRunning) {
+        chapters.push({
+          timestamp: formatYouTubeTs(getElapsedMs()),
+          chapter: cleanChapter,
+          title: cleanTitle,
+          sub: cleanSub,
+          fired: true,
+        });
+        persistChapters();
+        renderTimeline();
+      }
+      const badge = cleanChapter ? `CHAPTER ${cleanChapter} · ` : '';
+      showToast(`#${state.triggerSeq} · Fired ${badge}${cleanTitle}`);
+    } catch {
+      showToast('Failed to fire lower-third — server offline?');
+    }
+  }
+
+  $('ch-fire').addEventListener('click', async () => {
+    const ch = $('ch-num').value.trim();
+    const title = $('ch-title').value.trim();
+    const sub = $('ch-sub').value.trim();
+    if (!title) {
+      showToast('Enter a chapter title first');
+      $('ch-title').focus();
+      return;
+    }
+    await fireChapterPayload({ chapter: ch, title, sub }, true);
+    $('ch-num').value = nextChapterNumStr(ch);
+  });
+
+  ['ch-num', 'ch-title', 'ch-sub'].forEach((id) => {
+    $(id).addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        $('ch-fire').click();
+      }
+    });
+  });
+
+  $('ch-queue-add').addEventListener('click', () => {
+    const ch = $('ch-num').value.trim();
+    const title = $('ch-title').value.trim();
+    const sub = $('ch-sub').value.trim();
+    if (!title) {
+      showToast('Enter a chapter title to queue');
+      $('ch-title').focus();
+      return;
+    }
+    const ts = timerRunning || elapsedMs > 0 ? formatYouTubeTs(getElapsedMs()) : (chapters.length === 0 ? '00:00' : '00:00');
+    chapters.push({
+      timestamp: ts,
+      chapter: ch,
+      title,
+      sub,
+      fired: false,
+    });
+    persistChapters();
+    renderTimeline();
+    $('ch-num').value = nextChapterNumStr(ch);
+    $('ch-title').value = '';
+    $('ch-sub').value = '';
+    $('ch-title').focus();
+    showToast(`Queued "${title}"`);
+  });
+
+  $('ch-clear-overlay').addEventListener('click', async () => {
+    try {
+      const state = await postRecording({ trigger: { kind: 'clear' } });
+      showToast(`#${state.triggerSeq} · Cleared active overlay`);
+    } catch {
+      showToast('Failed to clear overlay');
+    }
+  });
+
+  $('ch-clear-list').addEventListener('click', () => {
+    if (chapters.length === 0) return;
+    chapters = [];
+    persistChapters();
+    renderTimeline();
+    $('ch-num').value = '01';
+    showToast('Chapter timeline cleared');
+  });
+
+  $('copy-yt-btn').addEventListener('click', async () => {
+    if (chapters.length === 0) {
+      showToast('No chapters to copy yet');
+      return;
+    }
+    const lines = chapters.map((c) => `${c.timestamp || '00:00'} ${c.title}`).join('\n');
+    try {
+      await navigator.clipboard.writeText(lines);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = lines;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    const btn = $('copy-yt-btn');
+    const prev = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = prev; }, 1400);
+    showToast(`Copied ${chapters.length} YouTube chapter${chapters.length === 1 ? '' : 's'}`);
+  });
+
+  /* ── Quick Callout / Toast Triggers ───────────────── */
+  let calloutLabel = 'NOTE';
+
+  function setCalloutLabel(label) {
+    calloutLabel = label;
+    document.querySelectorAll('#callout-labels button').forEach((b) => {
+      const active = b.dataset.label === label;
+      b.classList.toggle('active', active);
+      b.classList.toggle('ember', active);
+    });
+  }
+
+  $('callout-labels').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    setCalloutLabel(btn.dataset.label);
+  });
+
+  async function fireCallout(label, text) {
+    const clean = (text || '').trim();
+    if (!clean) {
+      showToast('Enter callout text first');
+      $('callout-text').focus();
+      return;
+    }
+    try {
+      const state = await postRecording({
+        trigger: {
+          kind: 'callout',
+          label,
+          text: clean,
+          durationMs: 5000,
+        },
+      });
+      showToast(`#${state.triggerSeq} · Fired [${label}] ${clean}`);
+    } catch {
+      showToast('Failed to fire callout — server offline?');
+    }
+  }
+
+  $('callout-fire').addEventListener('click', () => {
+    fireCallout(calloutLabel, $('callout-text').value);
+  });
+
+  $('callout-text').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      fireCallout(calloutLabel, $('callout-text').value);
+    }
+  });
+
+  $('callout-presets').addEventListener('click', (e) => {
+    const btn = e.target.closest('.preset-pill');
+    if (!btn) return;
+    const label = btn.dataset.label || 'NOTE';
+    const text = btn.dataset.text || '';
+    setCalloutLabel(label);
+    $('callout-text').value = text;
+    fireCallout(label, text);
+  });
+})();
+</script>
+</body>
+</html>
