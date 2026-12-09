@@ -85,10 +85,46 @@
       flex-direction: column;
       gap: 16px;
     }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
     .tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+    }
+    .transition-picker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .transition-picker select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .stinger {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      z-index: 10;
+      display: none;
+    }
+    .stinger.playing {
+      display: block;
     }
     .tab {
       appearance: none;
@@ -166,21 +202,33 @@
   </header>
 
   <main>
-    <div class="tabs" role="tablist" aria-label="OBS Scenes">
-      <button class="tab" data-path="./starting-soon/" aria-pressed="true">Starting Soon</button>
-      <button class="tab" data-path="./chat/" aria-pressed="false">Just Chatting</button>
-      <button class="tab" data-path="./be-right-back/" aria-pressed="false">Be Right Back</button>
-      <button class="tab" data-path="./stream-ended/" aria-pressed="false">Stream Ended</button>
-      <button class="tab" data-path="./webcam-overlay/" aria-pressed="false">Webcam Overlay</button>
-      <button class="tab" data-path="./transitions/" aria-pressed="false">Stinger Studio</button>
+    <div class="controls">
+      <div class="tabs" role="tablist" aria-label="OBS Scenes">
+        <button class="tab" data-path="./starting-soon/" aria-pressed="true">Starting Soon</button>
+        <button class="tab" data-path="./chat/" aria-pressed="false">Just Chatting</button>
+        <button class="tab" data-path="./be-right-back/" aria-pressed="false">Be Right Back</button>
+        <button class="tab" data-path="./stream-ended/" aria-pressed="false">Stream Ended</button>
+        <button class="tab" data-path="./webcam-overlay/" aria-pressed="false">Webcam Overlay</button>
+        <button class="tab" data-path="./transitions/" aria-pressed="false">Stinger Studio</button>
+      </div>
+      <label class="transition-picker">
+        <span>Transition:</span>
+        <select id="transition-select">
+          <option value="tsunami" selected>GitHub Dot Tsunami</option>
+          <option value="fluted">Fluted Glass Sweep</option>
+          <option value="ember">Diagonal Commit Surge</option>
+          <option value="none">Cut (None)</option>
+        </select>
+      </label>
     </div>
 
     <div class="stage-wrap" id="stage">
       <iframe id="frame" src="./starting-soon/" title="OBS Scene Preview" allow="autoplay"></iframe>
+      <video id="stinger" class="stinger" playsinline preload="auto"></video>
     </div>
 
     <div class="meta">
-      <span>Live interactive 1920×1080 OBS Browser Source scaled to fit.</span>
+      <span>Live interactive 1920×1080 OBS Browser Source scaled to fit with stinger transitions.</span>
       <span>Active URL: <code id="active-url">/obs/starting-soon/</code></span>
     </div>
   </main>
@@ -188,9 +236,20 @@
   <script>
     const stage = document.getElementById('stage');
     const frame = document.getElementById('frame');
+    const stinger = document.getElementById('stinger');
+    const transitionSelect = document.getElementById('transition-select');
     const openFull = document.getElementById('open-full');
     const activeUrl = document.getElementById('active-url');
     const tabs = [...document.querySelectorAll('.tab')];
+
+    const TRANSITIONS = {
+      tsunami: { src: './transitions/renders/yashas-tsunami-stinger-web.webm', pointMs: 1100 },
+      fluted:  { src: './transitions/renders/yashas-fluted-wipe-stinger.webm', pointMs: 1000 },
+      ember:   { src: './transitions/renders/yashas-ember-surge-stinger.webm', pointMs: 875 },
+    };
+
+    let swapTimer = null;
+    let currentPath = './starting-soon/';
 
     function fit() {
       const scale = stage.clientWidth / 1920;
@@ -199,13 +258,42 @@
     new ResizeObserver(fit).observe(stage);
     fit();
 
+    function applyScene(path) {
+      currentPath = path;
+      frame.src = path;
+      openFull.href = path;
+      activeUrl.textContent = new URL(path, location.href).pathname;
+    }
+
+    stinger.addEventListener('ended', () => {
+      stinger.classList.remove('playing');
+    });
+
     for (const tab of tabs) {
       tab.addEventListener('click', () => {
         const path = tab.dataset.path;
+        if (path === currentPath) return;
         for (const t of tabs) t.setAttribute('aria-pressed', String(t === tab));
-        frame.src = path;
-        openFull.href = path;
-        activeUrl.textContent = new URL(path, location.href).pathname;
+
+        const t = TRANSITIONS[transitionSelect.value];
+        if (!t) {
+          applyScene(path);
+          return;
+        }
+
+        clearTimeout(swapTimer);
+        stinger.pause();
+        if (stinger.getAttribute('src') !== t.src) {
+          stinger.setAttribute('src', t.src);
+        }
+        stinger.currentTime = 0;
+        stinger.classList.add('playing');
+        stinger.play().catch(() => {
+          stinger.muted = true;
+          stinger.play().catch(() => {});
+        });
+
+        swapTimer = setTimeout(() => applyScene(path), t.pointMs);
       });
     }
   </script>
