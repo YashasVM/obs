@@ -1,0 +1,14 @@
+.git
+.gitignore
+.stream-config.json
+.recording-config.json
+*.bat
+*.mjs
+*.py
+*.md
+wrangler.jsonc
+worker.js
+obs-scenes
+story-live-9ish.mp4
+story-live-9ish.png
+transitions/renders

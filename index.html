@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>yashas OBS — Live Scene Demo</title>
+  <style>
+    :root {
+      --bg: #08090c;
+      --panel: #101218;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f97316;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #141824 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8, 9, 12, 0.8);
+      backdrop-filter: blur(12px);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+    h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .links {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.85rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn:hover {
+      border-color: rgba(255, 255, 255, 0.25);
+      background: #171a23;
+    }
+    main {
+      flex: 1;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 24px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    .tab[aria-pressed="true"] {
+      color: #fff;
+      background: rgba(249, 115, 22, 0.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.25);
+    }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #050608;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      border: 0;
+      transform-origin: 0 0;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    code {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <div>
+        <h1>yashas OBS — Live Scene Demo</h1>
+        <div class="sub">1080p60 Browser Source scenes · One-click <code>go-live.bat</code> launcher</div>
+      </div>
+    </div>
+    <div class="links">
+      <a id="open-full" class="btn" href="./starting-soon/" target="_blank" rel="noopener">Open Scene Fullscreen ↗</a>
+      <a class="btn" href="https://github.com/YashasVM/obs" target="_blank" rel="noopener">GitHub Repo</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs" role="tablist" aria-label="OBS Scenes">
+      <button class="tab" data-path="./starting-soon/" aria-pressed="true">Starting Soon</button>
+      <button class="tab" data-path="./chat/" aria-pressed="false">Just Chatting</button>
+      <button class="tab" data-path="./be-right-back/" aria-pressed="false">Be Right Back</button>
+      <button class="tab" data-path="./stream-ended/" aria-pressed="false">Stream Ended</button>
+      <button class="tab" data-path="./webcam-overlay/" aria-pressed="false">Webcam Overlay</button>
+      <button class="tab" data-path="./transitions/" aria-pressed="false">Stinger Studio</button>
+    </div>
+
+    <div class="stage-wrap" id="stage">
+      <iframe id="frame" src="./starting-soon/" title="OBS Scene Preview" allow="autoplay"></iframe>
+    </div>
+
+    <div class="meta">
+      <span>Live interactive 1920×1080 OBS Browser Source scaled to fit.</span>
+      <span>Active URL: <code id="active-url">/obs/starting-soon/</code></span>
+    </div>
+  </main>
+
+  <script>
+    const stage = document.getElementById('stage');
+    const frame = document.getElementById('frame');
+    const openFull = document.getElementById('open-full');
+    const activeUrl = document.getElementById('active-url');
+    const tabs = [...document.querySelectorAll('.tab')];
+
+    function fit() {
+      const scale = stage.clientWidth / 1920;
+      frame.style.transform = `scale(${scale})`;
+    }
+    new ResizeObserver(fit).observe(stage);
+    fit();
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        const path = tab.dataset.path;
+        for (const t of tabs) t.setAttribute('aria-pressed', String(t === tab));
+        frame.src = path;
+        openFull.href = path;
+        activeUrl.textContent = new URL(path, location.href).pathname;
+      });
+    }
+  </script>
+</body>
+</html>

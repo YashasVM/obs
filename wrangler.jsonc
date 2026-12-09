@@ -1,0 +1,15 @@
+{
+  "name": "yashas-obs-demo",
+  "account_id": "bb13c5aed893f0140aacff72cab0747b",
+  "main": "worker.js",
+  "compatibility_date": "2025-04-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "routes": [
+    { "pattern": "yash0.in/obs", "zone_name": "yash0.in" },
+    { "pattern": "yash0.in/obs/*", "zone_name": "yash0.in" }
+  ]
+}
